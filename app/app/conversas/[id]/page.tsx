@@ -80,6 +80,12 @@ export default async function ConversationDetailPage({
         .select("message_id,user_id,delivered_at,read_at")
         .in("message_id", messageIds)
     : { data: [] };
+  const { data: initialAttachments } = messageIds.length
+    ? await supabase.from("attachments")
+        .select("id,message_id,conversation_id,bucket_id,object_path,original_name,extension,mime_type,size_bytes,created_at")
+        .in("message_id", messageIds)
+        .order("created_at", { ascending: true })
+    : { data: [] };
 
   const { data: employees } = conversation.kind === "group" && conversation.created_by === user.id
     ? await supabase.from("profiles").select("id,full_name,email")
@@ -120,6 +126,7 @@ export default async function ConversationDetailPage({
             currentUserId={user.id}
             initialMessages={initialMessages}
             initialReceipts={initialReceipts ?? []}
+            initialAttachments={initialAttachments ?? []}
             hasMoreInitialMessages={(messageRows ?? []).length === 50}
             sendMessage={sendMessage}
           />
