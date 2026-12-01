@@ -4,6 +4,9 @@ set -eu
 # Initial signature download is mandatory. A scanner without definitions
 # must not start or report healthy.
 su -s /bin/sh clamav -c 'freshclam --stdout --quiet'
+touch /var/lib/clamav/.freshclam-last-success
+chown clamav:clamav /var/lib/clamav/.freshclam-last-success
+chmod 0640 /var/lib/clamav/.freshclam-last-success
 
 if [ ! -f /var/lib/clamav/main.cvd ] && [ ! -f /var/lib/clamav/main.cld ]; then
   echo "ClamAV main definitions are unavailable; refusing to start scanner" >&2
@@ -36,8 +39,13 @@ done
 (
   while true; do
     sleep 21600
-    su -s /bin/sh clamav -c 'freshclam --stdout --quiet' || \
+    if su -s /bin/sh clamav -c 'freshclam --stdout --quiet'; then
+      touch /var/lib/clamav/.freshclam-last-success
+      chown clamav:clamav /var/lib/clamav/.freshclam-last-success
+      chmod 0640 /var/lib/clamav/.freshclam-last-success
+    else
       echo "ClamAV signature refresh failed; scanner will fail closed if stale" >&2
+    fi
   done
 ) &
 FRESHCLAM_PID=$!
