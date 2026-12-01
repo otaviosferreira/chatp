@@ -62,7 +62,7 @@ Nenhum merge, alteração de Production ou fechamento de Issues será feito sem 
 
 - `supabase/migrations/20261201155649_chatp_checklist_foundation_source.sql`: rate limit, estado do scanner, download apenas após scan limpo, grants restritos do scanner, resumo integral de não lidas.
 - `scanner/`: ClamAV em container, atualização de assinaturas, health check, integração autenticada, bloqueio fail-closed e script EICAR. Serviço Render ainda não provisionado.
-- `scripts/backup-supabase.sh`: dump PostgreSQL criptografado com age; não executado por exigir URL DB e chave age do operador.
+- `scripts/backup-supabase.sh` e `scripts/backup-storage.mjs` (`npm run backup:storage`): backup de PostgreSQL e de objetos binários do bucket privado, ambos criptografados com age e checksum; não executados por exigirem segredos do operador.
 - `docs/ETAPA-6-TESTES-MANUAIS.md`: roteiro de validação para duas contas, auth, chat, anexos, admin, acessibilidade e smoke tests.
 - `docs/OPERACAO-RETENCAO-BACKUP-LGPD.md`: minuta operacional para TI/Jurídico; não constitui aprovação formal.
 - Todas as 70 Issues abertas foram conferidas por estado; nenhuma foi fechada, porque os testes de aceite ainda não foram executados.
