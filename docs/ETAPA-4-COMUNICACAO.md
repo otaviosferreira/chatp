@@ -17,7 +17,7 @@
 - Histórico de mensagens com carregamento progressivo de 50 itens por cursor estável (`created_at` + `id`), sem duplicatas.
 - Resumo da caixa de entrada via RPC `get_my_conversation_summaries`, com total integral de mensagens não lidas por conversa (não limitado às 50 mensagens mais recentes).
 - Notificações do navegador somente após ação explícita do usuário para conceder permissão; o conteúdo da mensagem não é incluído na notificação do sistema.
-- Envio de documentos junto da mensagem e download autenticado para participantes ativos, por bucket privado no Supabase Storage.
+- Envio de arquivos PDF (`.pdf`) e imagens JPEG (`.jpg`/`.jpeg`) junto da mensagem, com download autenticado para participantes ativos por bucket privado no Supabase Storage. Limite de 10 MB por arquivo.
 - Painel administrativo com navegação para Funcionários, Auditoria, Registros e Configurações; auditoria com filtros por período, usuário e ação e paginação de 25 eventos.
 
 ## Segurança e banco
@@ -31,16 +31,16 @@ A migration `20261125025510_etapa_4_comunicacao.sql` cria:
 
 As funções RPC expostas no schema `public` são `SECURITY DEFINER` intencionalmente porque o cliente não recebe privilégios diretos para inserir/alterar conversas ou participantes. Cada função valida usuário ativo, identidade, participação e papel do criador do grupo; todas usam `search_path = ''`; execução é revogada de `PUBLIC` e `anon`, concedida somente a `authenticated`. O Security Advisor emite um aviso genérico para as sete funções SECURITY DEFINER acessíveis a autenticados; isso é uma decisão arquitetural documentada, não um alerta ocultado. Deve ser revisado novamente em SQA.
 
-A migration `20261201131522_chatp_document_attachments.sql` cria/configura o bucket privado `chat-attachments` (10 MB; PDF, Word, Excel, PowerPoint, TXT e CSV), políticas de upload/leitura/remoção em `storage.objects` e a RPC `create_message_with_attachment` como `SECURITY INVOKER`, executável apenas por `authenticated`. O objeto é salvo em pasta por conversa e remetente; a leitura exige metadado associado e participação ativa. A tabela `attachments` também foi adicionada ao Supabase Realtime.
+A migration `20261201131522_chatp_document_attachments.sql` criou o bucket privado `chat-attachments`, originalmente com allowlist ampla, políticas de upload/leitura/remoção e a RPC `create_message_with_attachment` como `SECURITY INVOKER`. A migration `20261201172707_chatp_restrict_attachments_to_pdf_jpeg.sql` restringiu definitivamente o bucket a `application/pdf` e `image/jpeg`, manteve o limite de 10 MB, atualizou a RPC e adicionou trigger de proteção. Os downloads de anexos legados em outros formatos também ficam bloqueados; os objetos antigos não são apagados automaticamente.
 
-O arquivo é enviado diretamente do navegador para o bucket privado, sem passar pelo corpo da Server Action da Vercel. O upload tem allowlist de MIME/formatos, limite de 10 MB e limite de 15 envios por funcionário/hora. A interface confere extensão e assinatura básica; essas verificações podem ser contornadas por cliente modificado e não são barreira de segurança. O estado inicial do anexo é `pending`; a leitura do Storage exige `scan_status = 'clean'`. O scanner ClamAV e a rota de integração estão implementados, mas o serviço ainda depende de implantação no Render e de configuração de URL/token na Vercel Preview. Sem scanner saudável, o arquivo permanece bloqueado.
+O arquivo PDF ou JPEG é enviado diretamente do navegador para o bucket privado, sem passar pelo corpo da Server Action da Vercel. O upload aceita somente `application/pdf` e `image/jpeg`, extensões `.pdf`, `.jpg` ou `.jpeg`, limite de 10 MB e limite de 15 envios por funcionário/hora. Navegador e scanner conferem assinatura básica do conteúdo; a allowlist também é imposta pelo Storage, RPC e trigger no banco. O estado inicial do anexo é `pending`; o download exige formato permitido e `scan_status = 'clean'`. O scanner ClamAV ainda depende de implantação no Render e configuração de URL/token na Vercel Preview. Sem scanner saudável, o arquivo permanece bloqueado.
 
 ## Arquivos
 
 - `app/app/conversas/page.tsx`: diretório, lista, criação de conversas e pesquisa categorizada de funcionários, grupos e mensagens com destaque.
 - `app/app/conversas/actions.ts`: Server Actions para mensagens e gestão de participantes; o upload de binário é feito diretamente pelo navegador para evitar limites de payload da Vercel.
 - `app/app/conversas/[id]/page.tsx`: detalhes, participantes e histórico.
-- `app/app/conversas/[id]/chat-thread.tsx`: assinatura Realtime para mensagens/anexos, seletor de documentos, verificação de scan, download autenticado, recibos, notificações genéricas e paginação do histórico.
+- `app/app/conversas/[id]/chat-thread.tsx`: assinatura Realtime para mensagens/anexos, seletor restrito a PDF/JPEG, verificação de assinatura e scan, download autenticado, recibos, notificações genéricas e paginação do histórico.
 - `app/app/admin/auditoria/page.tsx`: filtros por data, usuário e evento, com paginação.
 - `app/app/admin/registros/page.tsx`: últimos eventos da aplicação e acesso ao painel de logs técnicos da Vercel.
 - `app/app/admin/configuracoes/page.tsx`: visão somente leitura de configuração, sem revelar segredos.
@@ -48,6 +48,7 @@ O arquivo é enviado diretamente do navegador para o bucket privado, sem passar 
 - `supabase/tests/etapa_4_chat_checks.sql`: teste transacional de chat com identidades fictícias; todas as alterações são revertidas.
 - `supabase/tests/etapa_4_attachments_checks.sql`: verificação estrutural de bucket, policies, grants, RLS e Realtime de anexos.
 - `supabase/migrations/20261201155649_chatp_checklist_foundation_source.sql`: rate limit de upload, estado do scanner, grants restritos do papel de serviço, download somente após scan limpo e resumo completo de não lidas.
+- `supabase/migrations/20261201172707_chatp_restrict_attachments_to_pdf_jpeg.sql`: allowlist PDF/JPEG, validação no banco e bloqueio de download para formatos legados fora da regra.
 
 ## Evidência de banco
 
