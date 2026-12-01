@@ -18,7 +18,7 @@ export async function requestPasswordRecovery(formData: FormData) {
     : deploymentHost;
 
   const siteUrl = host
-    ? \`https://\${host.replace(/^https?:\/\//i, "")}\`
+    ? "https://" + host.replace(/^https?:\/\//i, "")
     : configuredSite && /^https:\/\//i.test(configuredSite)
       ? configuredSite.replace(/\/$/, "")
       : process.env.NODE_ENV === "development"
@@ -32,7 +32,7 @@ export async function requestPasswordRecovery(formData: FormData) {
     // The Reset Password email template uses .RedirectTo + .TokenHash.
     // The password page verifies the token only when the user submits the form,
     // so Microsoft 365 Safe Links cannot consume it during link prefetching.
-    redirectTo: \`\${siteUrl}/auth/definir-senha?mode=recovery\`,
+    redirectTo: siteUrl + "/auth/definir-senha?mode=recovery",
   });
 
   if (error) redirect("/login/recuperar-senha?error=envio");
