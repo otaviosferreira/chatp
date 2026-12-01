@@ -16,16 +16,16 @@ export default async function SetInitialPasswordPage({ searchParams }: {
 }) {
   const params = await searchParams;
   const tokenHash = params.token_hash?.trim() ?? "";
-  const hasRecoveryToken =
-    params.mode === "recovery" &&
-    params.type === "recovery" &&
-    tokenHash.length >= 10 &&
-    tokenHash.length <= 512;
+  const validActionType =
+    (params.mode === "recovery" && params.type === "recovery")
+    || (params.mode === "invite" && params.type === "invite");
+  const hasActionToken = validActionType && tokenHash.length >= 10 && tokenHash.length <= 512;
 
-  // A recovery email token is verified only after the user submits a new password.
-  // This avoids link scanners (including Microsoft 365 Safe Links) consuming it on GET.
-  if (params.mode === "recovery" && params.token_hash && !hasRecoveryToken) {
-    redirect("/login/recuperar-senha?error=link-invalido");
+  // Invite and recovery hashes are redeemed only after explicit form submission.
+  if ((params.mode === "recovery" || params.mode === "invite") && params.token_hash && !hasActionToken) {
+    redirect(params.mode === "recovery"
+      ? "/login/recuperar-senha?error=link-invalido"
+      : "/login?error=convite-invalido");
   }
 
   const supabase = await createClient();
@@ -36,8 +36,8 @@ export default async function SetInitialPasswordPage({ searchParams }: {
   const isFirst = user?.app_metadata?.force_password_change === true;
 
   // Ordinary recovery can start from any browser/device without an existing session.
-  if (!hasRecoveryToken && !user) redirect("/login");
-  if (!hasRecoveryToken && !isFirst && !isRecovery && !isInvite) redirect("/app");
+  if (!hasActionToken && !user) redirect("/login");
+  if (!hasActionToken && !isFirst && !isRecovery && !isInvite) redirect("/app");
 
   const isOnboarding = isFirst || isInvite;
   const errorMessage = params.error === "senha"
@@ -58,7 +58,10 @@ export default async function SetInitialPasswordPage({ searchParams }: {
           : "Crie uma nova senha com pelo menos 8 caracteres para recuperar o acesso à conta corporativa."}</p>
         {errorMessage && <p className="notice" role="alert">{errorMessage}</p>}
         <form action={setInitialPassword}>
-          {hasRecoveryToken && <input type="hidden" name="token_hash" value={tokenHash} />}
+          {hasActionToken && <>
+            <input type="hidden" name="token_hash" value={tokenHash} />
+            <input type="hidden" name="token_type" value={params.type} />
+          </>}
           <div className="field">
             <label htmlFor="password">Nova senha</label>
             <input id="password" name="password" type="password" minLength={8} maxLength={72} autoComplete="new-password" required />
