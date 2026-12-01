@@ -32,9 +32,8 @@ export async function requestPasswordRecovery(formData: FormData) {
   const supabase = await createClient();
   const { error } = await supabase.auth.resetPasswordForEmail(email, {
     // The Reset Password email template uses .RedirectTo + .TokenHash.
-    // The password page verifies the token only when the user submits the form,
-    // so Microsoft 365 Safe Links cannot consume it during link prefetching.
-    redirectTo: siteUrl + "/auth/definir-senha?mode=recovery",
+    // The callback forwards the token; the password page verifies it only on POST.
+    redirectTo: siteUrl + "/auth/confirm?flow=recovery",
   });
 
   if (error) redirect("/login/recuperar-senha?error=envio");
