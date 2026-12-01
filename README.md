@@ -15,8 +15,7 @@ O ambiente documentado para demonstração é o Vercel Preview. **Não há autor
 - Conversas diretas e grupos internos, com limite de 50 participantes por grupo.
 - Mensagens de texto com recibos individuais de entrega e leitura.
 - Documentos armazenados em bucket privado, com limite de 10 MiB.
-- A migration mais recente aceita PDF, DOC, DOCX, XLS, XLSX, PPT, PPTX, TXT e CSV, com MIME correspondente.
-- **Atenção:** documentos antigos ainda mencionam somente PDF/JPEG. Essa divergência com a migration mais recente precisa ser confirmada pelo Product Owner e alinhada antes do aceite.
+- A migration mais recente aceita PDF.
 - O repositório contém um serviço ClamAV em `scanner/server.js` e um blueprint Render em `render.yaml`; implantação, health check e conexão segura com a aplicação precisam de comprovação operacional.
 - Auditoria administrativa e fluxo de solicitações formais fazem parte do escopo.
 - Nenhum deploy em produção sem revisão e autorização explícita.
