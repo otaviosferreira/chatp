@@ -2,7 +2,8 @@ import { cookies } from "next/headers";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { clearRecoveryLink, generatePasswordRecoveryLink, inviteEmployee, updateEmployee } from "./actions";
+import { clearRecoveryLink, generatePasswordRecoveryLink, inviteEmployee, resendEmployeeInstructions, updateEmployee } from "./actions";
+import { isMicrosoftGraphConfigured } from "@/lib/email/microsoft-graph";
 import { InviteLinkActions } from "./invite-link-actions";
 import { AdminNavigation } from "../admin-navigation";
 
@@ -25,6 +26,9 @@ const messages: Record<string, string> = {
   atualizacao: "Não foi possível atualizar o cadastro.",
   config: "Não foi possível identificar a URL pública do ChatP.",
   secret: "A chave administrativa do Supabase ainda não está configurada na Vercel. A TI deve adicionar SUPABASE_SECRET_KEY como variável secreta do servidor.",
+  "graph-config": "O envio pelo Microsoft 365 ainda não está configurado. Confira as variáveis MS365_* no ambiente Preview.",
+  "email-envio": "O cadastro foi realizado, mas o Microsoft 365 não confirmou o envio. Confira a configuração do Graph e tente reenviar as instruções.",
+
 };
 
 export default async function EmployeesAdminPage({ searchParams }: { searchParams: SearchParams }) {
@@ -57,7 +61,10 @@ export default async function EmployeesAdminPage({ searchParams }: { searchParam
           <div><span className="auth-eyebrow">Painel de TI</span><h1>Funcionários e acessos</h1><p className="muted">Cadastre funcionários, atualize permissões e bloqueie acessos sem apagar o histórico.</p></div>
           <span className="admin-count">{employees?.length ?? 0} cadastros</span>
         </div>
-        {params.success === "senha-temporaria" && <p className="success-notice">Funcionário cadastrado! Primeiro acesso: use o e-mail cadastrado e a senha temporária <strong>123456</strong>. O sistema exigirá a criação de uma senha pessoal antes de liberar o ChatP.</p>}
+        {params.success === "senha-temporaria" && <p className="success-notice">Funcionário cadastrado. O envio automático pelo Microsoft 365 não está configurado; encaminhe as instruções por canal corporativo autorizado. Primeiro acesso exige troca da senha temporária <strong>123456</strong>.</p>}
+        {params.success === "convite-email" && <p className="success-notice">Funcionário cadastrado e instruções encaminhadas pelo Microsoft 365.</p>}
+        {params.success === "recuperacao-email" && <p className="success-notice">Link individual de recuperação enviado pelo Microsoft 365.</p>}
+        {params.success === "instrucoes-enviadas" && <p className="success-notice">Instruções de acesso enviadas ao funcionário por Microsoft 365.</p>}
         {params.success === "atualizado" && <p className="success-notice">Cadastro atualizado e alteração registrada na auditoria.</p>}
         {params.success === "recuperacao" && <p className="success-notice">Link de recuperação gerado. Encaminhe-o diretamente ao funcionário por um canal corporativo autorizado.</p>}
         {params.error && <p className="notice">{messages[params.error] || "Não foi possível concluir a operação."}</p>}
@@ -75,14 +82,14 @@ export default async function EmployeesAdminPage({ searchParams }: { searchParam
 
         <section className="admin-card">
           <h2>Adicionar funcionário</h2>
-          <p className="muted">A conta será criada com uma senha temporária. No primeiro login, o funcionário será obrigado a cadastrar sua própria senha. Nenhum e-mail é enviado.</p>
+          <p className="muted">A conta de demonstração é criada com senha temporária e troca obrigatória no primeiro login. Quando o Microsoft Graph estiver configurado, as instruções são enviadas pelo Microsoft 365; sem essa configuração, a TI recebe a confirmação para encaminhamento manual.</p>
           <form action={inviteEmployee} className="admin-form">
             <label>Nome completo<input name="full_name" required minLength={2} maxLength={160} /></label>
             <label>E-mail corporativo<input name="email" type="email" required placeholder="nome@ulife.com.br" /></label>
             <label>Departamento<input name="department" maxLength={120} /></label>
             <button className="primary-button admin-submit" type="submit">Cadastrar funcionário</button>
           </form>
-          <p className="admin-footnote">Senha temporária da demo: <strong>123456</strong>. Compartilhe-a somente com o funcionário cadastrado. Não reutilize este fluxo em produção.</p>
+          <p className="admin-footnote">Senha temporária da demo: <strong>123456</strong>. É uma credencial fraca, exclusiva para demonstração e não deve ser reutilizada em produção. O reenvio pelo Microsoft 365 depende da configuração Graph no servidor.</p>
         </section>
 
         <section className="admin-card">
@@ -97,7 +104,11 @@ export default async function EmployeesAdminPage({ searchParams }: { searchParam
                   <label>Departamento<input name="department" defaultValue={employee.department ?? ""} maxLength={120} /></label>
                   <label>Perfil<select name="role" defaultValue={employee.role}><option value="employee">Funcionário</option><option value="it_admin">Administrador de TI</option></select></label>
                   <label>Status<select name="status" defaultValue={employee.status}><option value="active">Ativo</option><option value="disabled">Desativado</option></select></label>
-                  <div className="employee-actions"><button className="secondary-action" type="submit">Salvar alterações</button>{employee.status === "active" && <button className="secondary-action" type="submit" formAction={generatePasswordRecoveryLink}>Gerar link de recuperação</button>}</div>
+                  <div className="employee-actions">
+                    <button className="secondary-action" type="submit">Salvar alterações</button>
+                    {employee.status === "active" && <button className="secondary-action" type="submit" formAction={generatePasswordRecoveryLink}>Gerar recuperação</button>}
+                    {employee.status === "active" && <button className="secondary-action" type="submit" formAction={resendEmployeeInstructions} disabled={!isMicrosoftGraphConfigured()}>Enviar/reenviar instruções</button>}
+                  </div>
                 </form>
               ))}
               {(!employees || employees.length === 0) && <p className="muted">Nenhum funcionário cadastrado.</p>}
