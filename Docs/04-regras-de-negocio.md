@@ -35,7 +35,7 @@ As regras abaixo consolidam as restrições visíveis no README, nas migrations 
 - **RN-020 — Limite de arquivo:** cada arquivo pode ter no máximo 10 MiB (10.485.760 bytes).
 - **RN-021 — Tipos da migration atual:** a migration de 01/12/2026 define PDF, DOC, DOCX, XLS, XLSX, PPT, PPTX, TXT e CSV, com MIME correspondente.
 - **RN-022 — Download restrito:** somente funcionário ativo que participa da conversa e possui o metadado correspondente pode baixar o documento.
-- **RN-023 — Scanner obrigatório para aceite seguro:** sem scanner antimalware configurado e aprovado, o documento permanece não verificado; não liberar uso com arquivos sensíveis/produção.
+- **RN-023 — Scanner obrigatório para aceite seguro:** o serviço ClamAV deve estar implantado, saudável e conectado ao endpoint da aplicação; documento só pode ser considerado verificado após resultado de scan real. O código e o blueprint existem, mas o aceite operacional depende de configuração e teste ponta a ponta.
 
 **Divergência que exige decisão do PO:** README e especificação da Etapa 1 ainda declaram PDF/JPEG, enquanto a migration de 01/12/2026 aceita os nove tipos acima e não inclui JPEG. Não tratar essa diferença como resolvida sem aprovação e atualização dos documentos antigos.
 
