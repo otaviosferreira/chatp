@@ -23,6 +23,11 @@ for (const name of ["SUPABASE_URL", "SUPABASE_SECRET_KEY", "SCANNER_API_TOKEN"])
   }
 }
 
+if (typeof process.getuid === "function" && process.getuid() === 0) {
+  process.stderr.write("Refusing to run the ChatP scanner as root.\n");
+  process.exit(1);
+}
+
 const supabase = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SECRET_KEY, {
   auth: { autoRefreshToken: false, persistSession: false, detectSessionInUrl: false },
 });
@@ -188,6 +193,7 @@ async function runAttachmentScan(attachmentId) {
 async function scanAttachment(attachmentId) {
   const existing = inFlightScans.get(attachmentId);
   if (existing) return existing;
+  if (inFlightScans.size >= 2) throw new Error("SCANNER_CAPACITY_REACHED");
 
   const operation = runAttachmentScan(attachmentId);
   inFlightScans.set(attachmentId, operation);
