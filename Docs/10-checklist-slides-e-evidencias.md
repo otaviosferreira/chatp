@@ -116,3 +116,13 @@ Não afirmar que:
 - o build, isoladamente, comprova todas as funcionalidades.
 
 A apresentação deve comunicar com precisão o que foi construído, testado, demonstrado e o que continua pendente.
+
+
+## Identidade visual Kalunga e modos de tema — 01/12/2026
+- [ ] Capturar tela de login com o wordmark Kalunga no modo escuro.
+- [ ] Capturar caixa de conversas, chat e painel de TI nos modos escuro e claro.
+- [ ] Demonstrar a troca global de tema e a persistência após recarga.
+- [ ] Registrar resultado de contraste, teclado, leitor de tela e responsividade.
+- [ ] Identificar as capturas com branch/commit e não apresentá-las como aceite final antes da validação manual.
+
+Implementação acompanhada pela [PR #77](https://github.com/otaviosferreira/chatp/pull/77), ainda em Draft.

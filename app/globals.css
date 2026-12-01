@@ -594,3 +594,328 @@ html.a11y-reduce-motion *, html.a11y-reduce-motion *::before, html.a11y-reduce-m
   .request-filters { grid-template-columns: 1fr; }
   .search-pagination { align-items: flex-start; flex-direction: column; }
 }
+
+
+/* Identidade Kalunga: wordmark monocromático e temas persistentes */
+:root {
+  color-scheme: dark;
+  --navy: #050505;
+  --blue: #f5f5f5;
+  --ink: #f5f5f5;
+  --muted: #a3a3a3;
+  --line: #303030;
+  --surface: #080808;
+  --panel: #111111;
+  --panel-alt: #191919;
+  --field: #181818;
+  --field-border: #414141;
+  --hover: #252525;
+  --accent: #ffffff;
+  --accent-contrast: #050505;
+  --chat-message: #1c1c1c;
+  --chat-own: #2a2a2a;
+  --header: #000000;
+  --header-text: #ffffff;
+  --soft-text: #d6d6d6;
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+  --navy: #080808;
+  --blue: #080808;
+  --ink: #111111;
+  --muted: #666666;
+  --line: #dedede;
+  --surface: #f3f3f3;
+  --panel: #ffffff;
+  --panel-alt: #f8f8f8;
+  --field: #ffffff;
+  --field-border: #cfcfcf;
+  --hover: #ededed;
+  --accent: #000000;
+  --accent-contrast: #ffffff;
+  --chat-message: #ffffff;
+  --chat-own: #ededed;
+  --header: #000000;
+  --header-text: #ffffff;
+  --soft-text: #333333;
+}
+
+html, body { background: var(--surface); color: var(--ink); }
+body { transition: background-color .18s ease, color .18s ease; }
+.brand-mark {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 10px;
+  color: var(--header-text);
+  font-size: 1.35rem;
+  font-style: italic;
+  font-weight: 900;
+  letter-spacing: -.075em;
+  line-height: 1;
+}
+.brand-product {
+  font-size: .72rem;
+  font-style: normal;
+  font-weight: 700;
+  letter-spacing: .03em;
+  opacity: .78;
+}
+.auth-brand { background: #000000; color: #ffffff; }
+.auth-brand .brand-mark { font-size: clamp(2.8rem, 6vw, 4.6rem); }
+.auth-brand .brand-product { font-size: .85rem; }
+.auth-panel { background: var(--panel); color: var(--ink); }
+.auth-card h2, .welcome-card h1, .admin-heading h1, .chat-home-heading h1,
+.chat-detail-heading h1, .admin-card h2 { color: var(--ink); }
+.auth-eyebrow { color: var(--muted); }
+.auth-subtitle, .muted, .admin-footnote { color: var(--muted); }
+.field label, .admin-form label, .employee-row label, .audit-filters label,
+.group-create-form label, .group-member-form label { color: var(--ink); }
+.field input, .admin-form input, .employee-row input, .employee-row select,
+.audit-filters input, .audit-filters select, .chat-search-form input,
+.group-create-form input, .group-create-form select, .group-member-form select,
+.access-request-form textarea, .access-request-form input,
+.access-request-form select, .message-composer textarea {
+  border-color: var(--field-border);
+  background: var(--field);
+  color: var(--ink);
+}
+.primary-button {
+  background: var(--accent);
+  color: var(--accent-contrast);
+}
+.primary-button:hover { background: var(--soft-text); color: var(--accent-contrast); }
+.primary-button:focus-visible, .secondary-action:focus-visible,
+.theme-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.notice { background: #3a2a12; color: #ffe0a3; }
+.success-notice { background: #173321; color: #c7f3d3; }
+.app-shell:not(.auth-shell) { background: var(--surface); color: var(--ink); }
+.app-shell:not(.auth-shell) > .app-header {
+  background: var(--header);
+  border-bottom: 1px solid #292929;
+  color: var(--header-text);
+}
+.app-shell:not(.auth-shell) > .app-header .brand-mark { color: var(--header-text); font-size: 1.25rem; }
+.app-shell:not(.auth-shell) .admin-header-subtitle { color: #bdbdbd; }
+.app-shell:not(.auth-shell) .admin-heading h1,
+.app-shell:not(.auth-shell) .chat-detail-heading h1,
+.app-shell:not(.auth-shell) .admin-card h2,
+.app-shell:not(.auth-shell) .admin-heading h2,
+.app-shell:not(.auth-shell) .employee-identity strong,
+.app-shell:not(.auth-shell) .audit-table td,
+.app-shell:not(.auth-shell) .record-row,
+.app-shell:not(.auth-shell) .settings-list dd,
+.app-shell:not(.auth-shell) .settings-list dt { color: var(--ink); }
+.app-shell:not(.auth-shell) .auth-eyebrow { color: var(--muted); }
+.app-shell:not(.auth-shell) .muted,
+.app-shell:not(.auth-shell) .admin-footnote { color: var(--muted); }
+.app-shell:not(.auth-shell) .admin-card,
+.app-shell:not(.auth-shell) .welcome-card,
+.app-shell:not(.auth-shell) .chat-thread,
+.app-shell:not(.auth-shell) .chat-members-card,
+.app-shell:not(.auth-shell) .access-request-card {
+  border-color: var(--line);
+  background: var(--panel);
+  color: var(--ink);
+}
+.app-shell:not(.auth-shell) .admin-tabs,
+.app-shell:not(.auth-shell) .audit-table td,
+.app-shell:not(.auth-shell) .audit-table th,
+.app-shell:not(.auth-shell) .record-row,
+.app-shell:not(.auth-shell) .settings-list > div,
+.app-shell:not(.auth-shell) .employee-row { border-color: var(--line); }
+.app-shell:not(.auth-shell) .admin-tab { color: var(--muted); }
+.app-shell:not(.auth-shell) .admin-tab:hover,
+.app-shell:not(.auth-shell) .admin-tab.active { background: var(--hover); color: var(--ink); }
+.app-shell:not(.auth-shell) .admin-nav a { border-color: #555555; color: var(--header-text); }
+.app-shell:not(.auth-shell) .admin-nav a[aria-current="page"],
+.app-shell:not(.auth-shell) .admin-nav a:hover { background: #2b2b2b; }
+.app-shell:not(.auth-shell) input:not([type="checkbox"]),
+.app-shell:not(.auth-shell) select,
+.app-shell:not(.auth-shell) textarea {
+  border-color: var(--field-border);
+  background: var(--field);
+  color: var(--ink);
+}
+.app-shell:not(.auth-shell) input::placeholder,
+.app-shell:not(.auth-shell) textarea::placeholder { color: var(--muted); }
+.app-shell:not(.auth-shell) .admin-form label,
+.app-shell:not(.auth-shell) .audit-filters label,
+.app-shell:not(.auth-shell) .group-create-form label,
+.app-shell:not(.auth-shell) .group-member-form label { color: var(--ink); }
+.app-shell:not(.auth-shell) .secondary-action,
+.app-shell:not(.auth-shell) .admin-entry-link,
+.app-shell:not(.auth-shell) .secondary-link,
+.app-shell:not(.auth-shell) .secondary-button {
+  border-color: var(--field-border);
+  background: var(--panel-alt);
+  color: var(--ink);
+}
+.app-shell:not(.auth-shell) .secondary-link { border-color: #555555; }
+.app-shell:not(.auth-shell) .audit-table th { background: var(--panel-alt); color: var(--ink); }
+.app-shell:not(.auth-shell) .message-list { background: var(--surface); }
+.app-shell:not(.auth-shell) .message-bubble {
+  border-color: var(--line);
+  background: var(--chat-message);
+  color: var(--ink);
+}
+.app-shell:not(.auth-shell) .message-bubble.own-message {
+  border-color: var(--line);
+  background: var(--chat-own);
+  color: var(--ink);
+}
+.app-shell:not(.auth-shell) .message-composer,
+.app-shell:not(.auth-shell) .chat-thread-toolbar {
+  border-color: var(--line);
+  background: var(--panel);
+  color: var(--ink);
+}
+.app-shell:not(.auth-shell) .chat-attachment-picker,
+.app-shell:not(.auth-shell) .chat-selected-file,
+.app-shell:not(.auth-shell) .chat-attachment-card,
+.app-shell:not(.auth-shell) .chat-attachment-download {
+  border-color: var(--line);
+  background: var(--panel-alt);
+  color: var(--ink);
+}
+.app-shell:not(.auth-shell) .chat-attachment-details strong,
+.app-shell:not(.auth-shell) .chat-attachment-details small { color: var(--ink); }
+.app-shell:not(.auth-shell) .chat-attachment-icon { background: var(--hover); }
+.app-shell:not(.auth-shell) .chat-search-result,
+.app-shell:not(.auth-shell) .conversation-card { color: var(--ink); }
+.app-shell:not(.auth-shell) .chat-search-result:hover,
+.app-shell:not(.auth-shell) .conversation-card:hover,
+.app-shell:not(.auth-shell) .secondary-action:hover,
+.app-shell:not(.auth-shell) .admin-entry-link:hover { background: var(--hover); }
+.app-shell:not(.auth-shell) .admin-entry-link { color: var(--ink); }
+.app-shell:not(.auth-shell) .admin-entry-link span { color: var(--muted); }
+.app-shell:not(.auth-shell) .admin-metric-card strong { color: var(--ink); }
+
+/* Caixa de conversas: os dois temas usam a mesma estrutura monocromática */
+.chat-app-shell { background: var(--surface); color: var(--ink); }
+.wa-app-header { background: var(--header); border-color: #292929; }
+.wa-app-header .brand-mark { color: var(--header-text); font-size: 1.25rem; }
+.wa-app-header .brand-symbol { display: none; }
+.wa-inbox { background: var(--panel); border-color: var(--line); }
+.wa-toolbar h1,
+.wa-conversation-copy strong,
+.wa-search-results h2, .wa-search-results h3 { color: var(--ink); }
+.wa-search { background: var(--field); color: var(--muted); }
+.wa-search input { color: var(--ink); }
+.wa-search input::placeholder,
+.wa-conversation-copy small,
+.wa-conversation-meta time,
+.wa-empty { color: var(--muted); }
+.wa-filters button { border-color: var(--line); color: var(--muted); }
+.wa-filters button.active { border-color: var(--accent); background: var(--accent); color: var(--accent-contrast); }
+.wa-conversation-row { border-color: var(--line); }
+.wa-conversation-row:hover { background: var(--hover); }
+.wa-avatar, .wa-avatar.group { background: var(--hover); color: var(--ink); }
+.wa-unread, .wa-new-chat { background: var(--accent); color: var(--accent-contrast); }
+.wa-create-group-button { border-color: var(--line); color: var(--ink); }
+.wa-create-group-button:hover { background: var(--hover); border-color: var(--ink); color: var(--ink); }
+.wa-search-results { border-color: var(--line); background: var(--panel); }
+.wa-search-results .chat-search-result { border-color: var(--line); color: var(--ink); }
+.wa-search-results .chat-search-result small { color: var(--muted); }
+.wa-new-conversation { background: var(--panel); color: var(--ink); }
+.wa-new-conversation h2, .wa-new-conversation h3,
+.wa-new-conversation .employee-chat-row strong { color: var(--ink); }
+.wa-new-conversation p, .wa-new-conversation .employee-chat-row small { color: var(--muted); }
+.wa-new-conversation .employee-chat-row { border-color: var(--line); }
+.wa-new-conversation .secondary-action { border-color: var(--line); background: var(--panel-alt); color: var(--ink); }
+.wa-new-conversation .group-create-form label { color: var(--ink); }
+.wa-new-conversation .group-create-form input,
+.wa-new-conversation .group-create-form select { border-color: var(--field-border); background: var(--field); color: var(--ink); }
+.wa-new-conversation:target,
+.wa-new-group:target,
+.wa-accessibility-panel:target {
+  border-color: var(--line);
+  background: var(--panel);
+  color: var(--ink);
+}
+.wa-modal-close, .wa-modal-back { color: var(--ink); }
+.wa-modal-close:hover, .wa-modal-back:hover { background: var(--hover); }
+.wa-new-group-entry { background: var(--panel-alt); color: var(--ink); }
+.wa-new-group-entry:hover { background: var(--hover); }
+.wa-new-group-entry small, .wa-group-employee small { color: var(--muted); }
+.wa-group-search { border-color: var(--line); color: var(--ink); }
+.wa-group-employee { border-color: var(--line); color: var(--ink); }
+.wa-group-title { color: var(--ink); }
+.wa-group-title input { border-color: var(--field-border); background: var(--field); color: var(--ink); }
+.wa-accessibility-description, .wa-accessibility-option small,
+.wa-accessibility-toggle small { color: var(--muted); }
+.wa-accessibility-option, .wa-accessibility-toggle { border-color: var(--line); }
+.wa-accessibility-actions button { border-color: var(--line); background: var(--panel-alt); color: var(--ink); }
+.wa-search button { color: var(--muted); }
+.wa-search button:hover { background: var(--hover); color: var(--ink); }
+.wa-search-results mark { background: #dedede; color: #000000; }
+
+.theme-toggle {
+  position: fixed;
+  z-index: 100;
+  right: 18px;
+  bottom: 18px;
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 0 15px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--accent-contrast);
+  box-shadow: 0 8px 28px #0003;
+  font-size: .82rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+.theme-toggle:hover { opacity: .88; }
+.theme-toggle-icon { font-size: 1.1rem; line-height: 1; }
+@media (max-width: 600px) {
+  .theme-toggle { right: 12px; bottom: 12px; min-height: 42px; padding: 0 13px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  body { transition: none; }
+}
+
+/* Menu de opções consistente com o tema ativo */
+.wa-menu-popover {
+  border-color: var(--line);
+  background: var(--panel);
+}
+.wa-menu-popover a { color: var(--ink); }
+.wa-menu-popover a:hover { background: var(--hover); }
+
+/* Logotipo original fornecido para a marca Kalunga */
+.brand-mark { align-items: center; }
+.brand-image-wordmark {
+  display: inline-block;
+  flex: 0 0 auto;
+  width: 122px;
+  height: 57px;
+  background-color: #000000;
+  background-image: url("/kalunga-logo.webp");
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: contain;
+}
+.auth-brand .brand-image-wordmark-large {
+  width: clamp(230px, 34vw, 340px);
+  height: clamp(107px, 16vw, 158px);
+}
+.wa-app-header .brand-image-wordmark,
+.app-shell:not(.auth-shell) > .app-header .brand-image-wordmark {
+  width: 112px;
+  height: 52px;
+}
+.brand-product {
+  align-self: center;
+  margin-left: -4px;
+  font-size: .72rem;
+  font-style: normal;
+  font-weight: 700;
+  letter-spacing: .03em;
+  color: var(--header-text);
+  opacity: .8;
+}

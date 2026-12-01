@@ -93,3 +93,12 @@ Não liberar produção até:
 - autorização explícita do responsável.
 
 A existência deste documento ou a conclusão dos slides não significa que a aplicação recebeu aceite de produção.
+
+
+## Identidade visual e temas — 01/12/2026
+
+**Decisão aplicada na branch `feat/identidade-kalunga-tema`:** a marca visível passa a ser **Kalunga**, inspirada na referência enviada, com wordmark inclinado e paleta monocromática preto/branco. A aplicação inicia no modo escuro e disponibiliza modo claro por um controle global; a preferência é persistida no navegador.
+
+**Implementação registrada:** layout global, componente `app/theme-toggle.tsx`, tokens CSS e páginas de login, comunicação, solicitações e administração. Issues #57 (UX) e #65 (Tech Lead) atualizadas e mantidas abertas.
+
+**Pendências de aceite:** inspeção visual em todas as rotas e modais, persistência após recarga/nova aba, contraste, leitor de tela, teclado, zoom e responsividade em desktop/tablet/celular. A implementação na branch não significa deploy nem aceite final.

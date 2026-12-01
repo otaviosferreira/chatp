@@ -80,3 +80,27 @@ Nenhum merge, alteração de Production ou fechamento de Issues será feito sem 
 - PR #74 permanece Draft/open e mergeable no momento da consulta. Consulte a PR para obter o SHA mais recente da branch.
 - O check Vercel desse head está bloqueado por `api-deployments-free-per-day`/limite de deployments do plano, não por erro de compilação. O último Preview da interface que ficou READY é o commit `0341ac1`; o head mais recente não tem build/CI completo confirmado nesta atualização.
 - Continuam pendentes testes manuais com arquivos reais e duas contas, acesso negado a terceiro, scanner ClamAV implantado e operacional, EICAR no Render e aceite SQA independente.
+
+
+## Atualização — identidade visual Kalunga e temas — 01/12/2026
+
+- **Branch:** `feat/identidade-kalunga-tema`.
+- **PR:** [#77 — Identidade visual Kalunga e temas claro/escuro](https://github.com/otaviosferreira/chatp/pull/77), Draft/open, base `feat/etapa-4-comunicacao`; sem merge e sem deploy em Production.
+- **Commit do head registrado:** `33849d246cd0fc803a7df6ea743be51233e86b13`.
+- **Implementado:** wordmark Kalunga nas telas; identidade monocromática; tema escuro padrão; alternância global para modo claro; persistência da preferência em `localStorage`; fallback quando o armazenamento local falha; estilos temáticos para login, chat, modais e administração.
+- **Gestão:** Issues #57 (UX) e #65 (Tech Lead) atualizadas e mantidas abertas. Documentos de visão geral, RF, critérios, pendências e testes manuais atualizados.
+- **CI GitHub Actions:** execução [46713586357](https://github.com/otaviosferreira/chatp/actions/runs/46713586357) em andamento no head informado. Instalação, `npm audit` e sintaxe dos scripts concluídas com sucesso; build Docker, TypeScript, ESLint e Next.js ainda sem resultado final nesta atualização.
+- **Validação manual:** ainda pendentes screenshots e testes nos modos escuro/claro para login, inbox, chat individual/grupo, modais e painéis; persistência após recarga/nova aba; contraste, teclado, leitor de tela e responsividade.
+- **Preview Vercel:** URL atual desta PR ainda não confirmada. A liberação não deve ser presumida a partir da abertura da PR ou da execução da CI.
+
+A alteração visual está implementada na branch, mas o aceite depende da conclusão da CI e dos testes manuais listados em `docs/ETAPA-6-TESTES-MANUAIS.md`.
+
+
+## Resultado de validação da identidade visual — 01/12/2026, 15:27 (Bahia)
+
+- A imagem original enviada foi adicionada ao projeto em `public/kalunga-logo.webp` e passou a ser usada como logotipo real nas áreas de login, conversas, solicitações e administração.
+- O commit funcional com o logotipo, alternância de tema e estilos monocromáticos foi verificado pela CI [46714607153](https://github.com/otaviosferreira/chatp/actions/runs/46714607153): **sucesso** em auditoria de dependências, sintaxe do scanner, build Docker do ClamAV, TypeScript, ESLint e build Next.js de produção.
+- O head atual da PR #77 (`e10ca3050a9bee0d3cc0ac120b557394c444c479`) também passou na CI [46714707282](https://github.com/otaviosferreira/chatp/actions/runs/46714707282), incluindo o build Next.js de produção.
+- PR #77 permanece Draft/open e mergeable; nenhuma mesclagem foi feita.
+- O Preview Vercel mais recente que foi possível consultar é anterior ao commit final e está com erro de lint referente à primeira versão do componente de tema. A tentativa de criar um novo Preview foi bloqueada pela cota diária do plano: `api-deployments-free-per-day` (HTTP 402; limite de 100 deployments/dia, nova tentativa liberada em aproximadamente 24 h). Nenhum link de Preview atualizado está disponível neste momento.
+- **Ainda pendente:** teste manual visual em navegador desktop/celular, mudança de tema em todas as rotas, persistência após recarga/nova aba, contraste, navegação por teclado e leitor de tela. A CI não substitui esses testes.

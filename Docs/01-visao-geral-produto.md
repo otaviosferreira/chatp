@@ -2,9 +2,9 @@
 
 ## 1.1 Identificação
 
-- **Nome para apresentação:** ChatApp Calunga.
+- **Nome para apresentação:** ChatApp Kalunga.
 - **Identificação no repositório:** ChatP.
-- **Organização atendida:** Calunga.
+- **Organização atendida:** Kalunga.
 - **Tipo:** aplicação web de comunicação corporativa interna.
 - **Público principal:** funcionários cadastrados pela equipe de TI.
 - **Perfis do sistema:** employee e it_admin.
@@ -15,7 +15,7 @@
 
 ## 1.2 Problema
 
-A Calunga precisa de um canal próprio para comunicação corporativa entre funcionários, com controle institucional de contas, conversas, arquivos, solicitações formais e auditoria. O projeto busca reduzir a dependência de ferramentas externas para a comunicação interna e concentrar as informações em uma aplicação administrada pela organização.
+A Kalunga precisa de um canal próprio para comunicação corporativa entre funcionários, com controle institucional de contas, conversas, arquivos, solicitações formais e auditoria. O projeto busca reduzir a dependência de ferramentas externas para a comunicação interna e concentrar as informações em uma aplicação administrada pela organização.
 
 O sistema não deve ser apresentado como garantia de que a empresa sempre será notificada antes de qualquer requisição externa de dados. A possibilidade de aviso depende da legislação, da natureza da requisição e da avaliação jurídica da organização.
 
@@ -96,3 +96,14 @@ O modelo atual utiliza os papéis employee e it_admin. Não se deve afirmar que 
 ## 1.10 Critério geral de conclusão
 
 O produto somente poderá ser considerado pronto quando as Pull Requests forem reconciliadas e aprovadas, a CI passar no commit candidato, os testes funcionais e de segurança forem concluídos, o scanner for integrado, as pendências de e-mail e acessibilidade forem tratadas, o risco de dados/região for avaliado e o responsável autorizar formalmente a liberação.
+
+
+## 1.11 Identidade visual e temas
+
+- **Marca exibida:** Kalunga, utilizando o arquivo original `public/kalunga-logo.webp` enviado pelo responsável pelo produto.
+- **Paleta:** preto, branco e tons neutros; cabeçalhos mantêm a assinatura preta, enquanto superfícies e textos acompanham o tema selecionado.
+- **Modo escuro:** tema inicial da aplicação.
+- **Modo claro:** disponível pelo controle global de tema.
+- **Persistência:** preferência salva no armazenamento local do navegador (`localStorage`), mantendo a escolha após recarregar a página. Se o navegador bloquear armazenamento, a alternância visual continua funcionando durante a sessão.
+- **Abrangência:** login, caixa de entrada, conversas, grupos, painéis administrativos e solicitações.
+- **Estado:** implementação registrada na branch `feat/identidade-kalunga-tema`; validação manual de contraste, navegação, responsividade e persistência ainda pendente.

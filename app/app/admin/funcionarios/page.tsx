@@ -49,7 +49,7 @@ export default async function EmployeesAdminPage({ searchParams }: { searchParam
   return (
     <main className="app-shell">
       <header className="app-header">
-        <div><div className="brand-mark"><span className="brand-symbol" aria-hidden="true">C</span> CALUNGA · ChatP</div><p className="admin-header-subtitle">Administração de funcionários</p></div>
+        <div><div className="brand-mark"><span className="brand-image-wordmark" role="img" aria-label="Kalunga" /><span className="brand-product">ChatP</span></div><p className="admin-header-subtitle">Administração de funcionários</p></div>
         <nav className="admin-nav" aria-label="Navegação administrativa">
           <Link href="/app/admin/funcionarios" aria-current="page">Funcionários</Link>
           <Link href="/app/admin/auditoria">Auditoria</Link>
