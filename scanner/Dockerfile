@@ -4,7 +4,7 @@ ENV DEBIAN_FRONTEND=noninteractive
 WORKDIR /srv/chatp-scanner
 
 RUN apt-get update \
-  && apt-get install -y --no-install-recommends clamav clamav-daemon ca-certificates util-linux \
+  && apt-get install -y --no-install-recommends clamav clamav-daemon ca-certificates util-linux passwd login \
   && rm -rf /var/lib/apt/lists/* \
   && mkdir -p /var/lib/clamav /run/clamav \
   && chown -R clamav:clamav /var/lib/clamav /run/clamav \
