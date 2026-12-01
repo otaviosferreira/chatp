@@ -12,7 +12,7 @@ test_file="$tmpdir/eicar.com"
 
 # EICAR is a harmless, industry-standard antivirus test signature.
 # The signature is created only in a temporary directory and never committed.
-printf '%s' 'X5O!P%@AP[4\\PZX54(P^)7CC)7}$EICAR-STANDARD-ANTIVIRUS-TEST-FILE!$H+H*' > "$test_file"
+printf '%s' 'X5O!P%@AP[4\PZX54(P^)7CC)7}$EICAR-STANDARD-ANTIVIRUS-TEST-FILE!$H+H*' > "$test_file"
 
 set +e
 clamdscan --config-file=/etc/clamav/clamd.conf --no-summary "$test_file"
