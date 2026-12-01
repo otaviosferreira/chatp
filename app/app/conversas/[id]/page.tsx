@@ -82,7 +82,7 @@ export default async function ConversationDetailPage({
     : { data: [] };
   const { data: initialAttachments } = messageIds.length
     ? await supabase.from("attachments")
-        .select("id,message_id,conversation_id,bucket_id,object_path,original_name,extension,mime_type,size_bytes,created_at")
+        .select("id,message_id,conversation_id,bucket_id,object_path,original_name,extension,mime_type,size_bytes,uploaded_by,scan_status,scanned_at,scan_engine,created_at")
         .in("message_id", messageIds)
         .order("created_at", { ascending: true })
     : { data: [] };
