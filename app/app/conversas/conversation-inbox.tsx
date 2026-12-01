@@ -1,7 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useRouter } from "next/navigation";
+import { createClient } from "@/lib/supabase/client";
 
 type Conversation = {
   id: string;
@@ -33,7 +35,11 @@ function getServerFavoritesSnapshot() {
   return "[]";
 }
 
-export function ConversationInbox({ conversations, isAdmin, query = "" }: { conversations: Conversation[]; isAdmin: boolean; query?: string }) {
+export function ConversationInbox({ conversations, isAdmin, currentUserId, query = "" }: { conversations: Conversation[]; isAdmin: boolean; currentUserId: string; query?: string }) {
+  const router = useRouter();
+  const supabase = useMemo(() => createClient(), []);
+  const [searchTerm, setSearchTerm] = useState(query);
+  const initialQuery = useRef(query);
   const [filter, setFilter] = useState<"all" | "unread" | "favorites">("all");
   const favoritesRaw = useSyncExternalStore(subscribeFavorites, getFavoritesSnapshot, getServerFavoritesSnapshot);
   const favorites = useMemo(() => {
@@ -44,6 +50,34 @@ export function ConversationInbox({ conversations, isAdmin, query = "" }: { conv
       return [];
     }
   }, [favoritesRaw]);
+
+  useEffect(() => {
+    if (searchTerm.trim() === initialQuery.current) return;
+    const timer = window.setTimeout(() => {
+      const value = searchTerm.trim().slice(0, 120);
+      const params = new URLSearchParams();
+      if (value.length >= 2) params.set("q", value);
+      router.replace(params.size ? `/app/conversas?${params.toString()}` : "/app/conversas", { scroll: false });
+    }, 350);
+    return () => window.clearTimeout(timer);
+  }, [searchTerm, router]);
+
+  useEffect(() => {
+    const channel = supabase
+      .channel("chatp-inbox-live")
+      .on("postgres_changes", {
+        event: "INSERT",
+        schema: "public",
+        table: "messages",
+      }, (payload) => {
+        const message = payload.new as { sender_id?: string };
+        if (message.sender_id !== currentUserId) router.refresh();
+      })
+      .subscribe();
+    return () => {
+      void supabase.removeChannel(channel);
+    };
+  }, [currentUserId, router, supabase]);
 
   function toggleFavorite(id: string) {
     const next = favorites.includes(id) ? favorites.filter((item) => item !== id) : [...favorites, id];
@@ -88,11 +122,14 @@ export function ConversationInbox({ conversations, isAdmin, query = "" }: { conv
         </div>
       </div>
 
-      <form action="/app/conversas" method="get" className="wa-search">
+      <div className="wa-search">
+        <label className="sr-only" htmlFor="chat-search">Pesquisar conversas, pessoas e mensagens</label>
         <span aria-hidden="true">⌕</span>
-        <input name="q" type="search" defaultValue={query} minLength={2} maxLength={120} placeholder="Pesquisar conversas, pessoas e mensagens" aria-label="Pesquisar conversas, pessoas e mensagens" />
-        <button type="submit" aria-label="Pesquisar">⌕</button>
-      </form>
+        <input id="chat-search" name="q" type="search" value={searchTerm} minLength={2} maxLength={120}
+          onChange={(event) => setSearchTerm(event.target.value)}
+          placeholder="Pesquisar conversas, pessoas e mensagens" autoComplete="off" />
+        {searchTerm && <button type="button" aria-label="Limpar pesquisa" onClick={() => setSearchTerm("")}>×</button>}
+      </div>
 
       <nav className="wa-filters" aria-label="Filtrar conversas">
         <button type="button" className={filter === "all" ? "active" : ""} onClick={() => setFilter("all")}>Tudo</button>
