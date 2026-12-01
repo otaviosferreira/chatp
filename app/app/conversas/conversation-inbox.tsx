@@ -53,7 +53,6 @@ export function ConversationInbox({ conversations, isAdmin, currentUserId, query
 
   useEffect(() => {
     initialQuery.current = query;
-    setSearchTerm(query);
   }, [query]);
 
   useEffect(() => {
