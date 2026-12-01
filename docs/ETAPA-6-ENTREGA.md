@@ -13,7 +13,7 @@
 - [x] RLS estrutural, grants do scanner reduzidos a colunas de scan e migrations alinhadas ao histórico Supabase.
 - [x] Scripts SQL estruturais/regressões das Etapas 4, anexos, 5 e checklist 6 executados sem erro no Supabase de desenvolvimento.
 - [x] Roteiro de testes manuais para duas contas, autenticação, chat, anexos, admin, acessibilidade e smoke tests.
-- [x] Minuta de operação/retenção/backup/LGPD criada; script de backup criptografado com age adicionado.
+- [x] Minuta de operação/retenção/backup/LGPD criada; scripts de backup PostgreSQL e Storage criptografados com age adicionados.
 - [ ] PRs #71, #72, #73 e #74 revisadas e aprovadas por responsáveis.
 - [ ] PR #75 reconciliada com #72/#74 (está mergeable=false).
 - [ ] SQA independente aprovada com evidências.
