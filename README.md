@@ -1,33 +1,60 @@
 # ChatApp Calunga
 
-Sistema de comunicação corporativa interna da Calunga.
+Sistema web de comunicação corporativa interna da Calunga. O repositório é identificado como **ChatP**.
 
-## Estado inicial
-O repositório foi inicializado para a execução linear do projeto. A primeira entrega é a Etapa 1: especificação técnica, modelo de dados e controles de segurança.
+## Estado do projeto
+
+A implementação principal em validação está na branch `feat/etapa-4-comunicacao`, associada à [PR #74](https://github.com/otaviosferreira/chatp/pull/74), que permanece aberta e em rascunho. A branch contém a aplicação Next.js, autenticação, administração, conversas, grupos, mensagens, recibos, pesquisa, auditoria e upload/download de documentos em Storage privado.
+
+O ambiente documentado para demonstração é o Vercel Preview. **Não há autorização de produção registrada.** Testes em duas sessões de navegador, validações de acessibilidade, revisão independente de segurança e outros critérios de aceite ainda precisam ser concluídos.
 
 ## Regras essenciais
-- Acesso exclusivo de funcionários cadastrados pela TI; sem auto-cadastro.
-- Contas são desabilitadas, nunca excluídas.
-- Conversas 1:1 e grupos internos; sem comunicados em massa.
-- Mensagens de texto; anexos somente PDF e JPEG.
-- Sem áudio, câmera, PNG, planilhas ou documentos DOC/DOCX.
-- Auditoria de TI com trilha de acesso e fluxo formal de solicitação.
-- Nenhuma etapa futura começa sem aprovação explícita da etapa anterior.
 
-Consulte `docs/ETAPA-1-ESPECIFICACAO-TECNICA.md` e `supabase/migrations/20261124191241_etapa_1_modelo_dados_seguranca.sql`.
+- Acesso destinado a funcionários cadastrados pela TI; não há auto cadastro na interface.
+- Contas desativadas não devem acessar as áreas protegidas.
+- Conversas diretas e grupos internos, com limite de 50 participantes por grupo.
+- Mensagens de texto com recibos individuais de entrega e leitura.
+- Documentos armazenados em bucket privado, com limite de 10 MiB.
+- A migration mais recente aceita PDF, DOC, DOCX, XLS, XLSX, PPT, PPTX, TXT e CSV, com MIME correspondente.
+- **Atenção:** documentos antigos ainda mencionam somente PDF/JPEG. Essa divergência com a migration mais recente precisa ser confirmada pelo Product Owner e alinhada antes do aceite.
+- O repositório contém um serviço ClamAV em `scanner/server.js` e um blueprint Render em `render.yaml`; implantação, health check e conexão segura com a aplicação precisam de comprovação operacional.
+- Auditoria administrativa e fluxo de solicitações formais fazem parte do escopo.
+- Nenhum deploy em produção sem revisão e autorização explícita.
 
-## Etapa 2 — Autenticação
+## Tecnologias
 
-A implementação inicial de autenticação está na branch `feat/etapa-2-autenticacao`. Consulte [a especificação da Etapa 2](docs/ETAPA-2-AUTENTICACAO.md).
+- Next.js 16.4.5
+- React 19.2.0
+- TypeScript 5.9.3
+- Node.js 22.x
+- Supabase Auth, PostgreSQL, Row Level Security (RLS), Realtime e Storage
+- Vercel para hospedagem dos ambientes web
+- Render previsto para hospedar o serviço ClamAV
 
-- Login por e-mail/senha via Supabase Auth.
-- Sessões SSR por cookies e renovação por `proxy.ts`.
-- Rotas protegidas e bloqueio de perfis não ativos.
-- Sem auto-cadastro na interface.
-- Signup global do Supabase ainda precisa ser desabilitado no painel; ver documentação da etapa.
+## Documentação
 
-## Etapa 3 — Administração
+### Documentação consolidada do produto e apresentação A3
 
-A branch `feat/etapa-3-administracao` adiciona painel administrativo de funcionários, convites por e-mail, primeiro acesso com definição de senha, edição de perfil, gestão de papel/status e trilha de auditoria. Consulte [a documentação da Etapa 3](docs/ETAPA-2-AUTENTICACAO.md#etapa-3--administração-de-funcionários-e-provisionamento).
+Comece pelo [índice da documentação](Docs/00-indice-documentacao.md). A pasta **Docs/** reúne:
 
-Para habilitar o backend administrativo, configure `SUPABASE_SECRET_KEY` como variável **secreta somente no servidor** da Vercel; nunca use `NEXT_PUBLIC_` para essa chave. O domínio padrão permitido é `ulife.com.br` e pode ser ajustado por `CORPORATE_EMAIL_DOMAIN`.
+- visão geral do produto;
+- requisitos funcionais e não funcionais;
+- regras de negócio e casos de uso;
+- critérios de aceitação e matriz de rastreabilidade;
+- arquitetura, modelo de dados e segurança;
+- roteiro completo para a apresentação A3;
+- checklist dos slides, Issues e evidências;
+- pendências e decisões que precisam ser resolvidas.
+
+### Registros técnicos por etapa
+
+A pasta **docs/** foi preservada e continua reunindo os registros técnicos de execução por etapa. Consulte [docs/STATUS-EXECUCAO.md](docs/STATUS-EXECUCAO.md), além dos documentos de autenticação, comunicação, SQA e preparação de release.
+
+## Segurança
+
+- Nunca versionar `SUPABASE_SECRET_KEY`, tokens ou credenciais.
+- Variáveis privilegiadas devem ficar somente como segredos server-side.
+- O acesso a mensagens e documentos deve respeitar as políticas RLS e a participação ativa na conversa.
+- Testes de banco devem usar dados fictícios e transações revertidas quando aplicável.
+- A presença do código ClamAV não comprova, por si só, que o serviço esteja implantado e operacional.
+- Consulte [Docs/11-pendencias-e-decisoes.md](Docs/11-pendencias-e-decisoes.md) antes de declarar o projeto pronto para produção.
