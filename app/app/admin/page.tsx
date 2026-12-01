@@ -21,6 +21,7 @@ export default async function AdminDashboardPage() {
     messagesResult,
     auditResult,
     recentLogsResult,
+    accessRequestsResult,
   ] = await Promise.all([
     supabase.from("profiles").select("id", { count: "exact", head: true }),
     supabase.from("profiles").select("id", { count: "exact", head: true }).eq("status", "active"),
@@ -29,6 +30,7 @@ export default async function AdminDashboardPage() {
     supabase.from("audit_logs").select("id", { count: "exact", head: true }),
     supabase.from("audit_logs").select("id,actor_id,action,target_type,target_id,created_at")
       .order("created_at", { ascending: false }).limit(8),
+    supabase.from("access_requests").select("id", { count: "exact", head: true }).in("status", ["pending", "under_review"]),
   ]);
 
   const recentLogs = recentLogsResult.data ?? [];
@@ -44,6 +46,7 @@ export default async function AdminDashboardPage() {
     { label: "Conversas ativas", value: conversationsResult.count, detail: "Conversas não arquivadas", href: "/app/conversas" },
     { label: "Mensagens registradas", value: messagesResult.count, detail: "Somente quantidade; conteúdo não exibido", href: "/app/conversas" },
     { label: "Eventos de auditoria", value: auditResult.count, detail: "Registros administrativos", href: "/app/admin/auditoria" },
+    { label: "Solicitações em aberto", value: accessRequestsResult.count, detail: "Aguardando análise ou acompanhamento", href: "/app/admin/solicitacoes" },
   ];
 
   return (
@@ -72,6 +75,7 @@ export default async function AdminDashboardPage() {
           <div className="admin-section-heading"><div><h2>Acesso rápido</h2><p className="muted">Atalhos para as principais ferramentas da TI.</p></div></div>
           <div className="admin-quick-links">
             <Link className="admin-entry-link" href="/app/admin/funcionarios"><strong>Funcionários e permissões</strong><span>Cadastre contas, altere perfis e gerencie acessos.</span></Link>
+            <Link className="admin-entry-link" href="/app/admin/solicitacoes"><strong>Solicitações formais</strong><span>Acompanhe solicitações e registros de notificação à empresa.</span></Link>
             <Link className="admin-entry-link" href="/app/admin/auditoria"><strong>Auditoria</strong><span>Filtre eventos por período, usuário e ação.</span></Link>
             <Link className="admin-entry-link" href="/app/admin/registros"><strong>Registros e logs</strong><span>Consulte eventos recentes e acesse os logs técnicos.</span></Link>
             <Link className="admin-entry-link" href="/app/admin/configuracoes"><strong>Configurações</strong><span>Confira o ambiente, integrações e pendências.</span></Link>
