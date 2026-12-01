@@ -5,7 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 
 export async function requestPasswordRecovery(formData: FormData) {
   const email = String(formData.get("email") ?? "").trim().toLowerCase();
-  if (!email || email.length > 254 || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) {
+  if (!email || email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     redirect("/login/recuperar-senha?error=email");
   }
 
@@ -18,9 +18,9 @@ export async function requestPasswordRecovery(formData: FormData) {
     : deploymentHost;
 
   const siteUrl = host
-    ? `https://${host.replace(/^https?:\\/\\//i, "")}`
-    : configuredSite && /^https:\\/\\//i.test(configuredSite)
-      ? configuredSite.replace(/\\/$/, "")
+    ? \`https://\${host.replace(/^https?:\/\//i, "")}\`
+    : configuredSite && /^https:\/\//i.test(configuredSite)
+      ? configuredSite.replace(/\/$/, "")
       : process.env.NODE_ENV === "development"
         ? "http://localhost:3000"
         : null;
@@ -32,7 +32,7 @@ export async function requestPasswordRecovery(formData: FormData) {
     // The Reset Password email template uses .RedirectTo + .TokenHash.
     // The password page verifies the token only when the user submits the form,
     // so Microsoft 365 Safe Links cannot consume it during link prefetching.
-    redirectTo: `${siteUrl}/auth/definir-senha?mode=recovery`,
+    redirectTo: \`\${siteUrl}/auth/definir-senha?mode=recovery\`,
   });
 
   if (error) redirect("/login/recuperar-senha?error=envio");
