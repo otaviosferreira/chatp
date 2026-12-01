@@ -13,7 +13,7 @@ Este documento registra itens que podem afetar a implementação, a apresentaç�
 | P-005 | Busca | Validar categorias, estados vazios/erro; implementar debounce e paginação dos resultados | DEV/SQA | Pendente |
 | P-006 | Não lidas | Melhorar contagem/resumo por conversa para volumes maiores | DEV | Pendente |
 | P-007 | Auditoria | Retestar filtros, paginação e fuso de Brasília no navegador | SQA | Pendente |
-| P-008 | Scanner | Configurar serviço antimalware real, credenciais secretas, resposta e atualização de scan_status | Tech Lead/DEV/SQA | Bloqueador para uso seguro de documentos sensíveis |
+| P-008 | Scanner | Implantar/validar serviço ClamAV no Render, configurar SUPABASE_URL/SUPABASE_SECRET_KEY/SCANNER_API_TOKEN, conectar ANTIVIRUS_SCAN_URL/ANTIVIRUS_SCAN_TOKEN na Vercel e testar atualização de scan_status | Tech Lead/DEV/SQA | Bloqueador para uso seguro de documentos sensíveis |
 | P-009 | Documentos | Testar upload/download real com duas contas e acesso negado a terceiro usuário | SQA | Pendente |
 | P-010 | E-mail | Validar envio de convites e recuperação com serviço corporativo (SMTP/Microsoft 365) | Tech Lead/SQA | Pendente |
 | P-011 | Acessibilidade | Validar teclado, foco, contraste e leitor de tela | UX/SQA | Pendente |
@@ -39,7 +39,7 @@ Há uma inconsistência entre documentos e implementação:
 
 O endpoint de scan existe no código, mas depende de ANTIVIRUS_SCAN_URL e ANTIVIRUS_SCAN_TOKEN. Sem a integração externa, a rota informa que o antivírus não está configurado e mantém o arquivo pendente.
 
-A checagem de extensão, MIME e assinatura básica não detecta malware e pode ser contornada por um cliente adulterado. Até que o scanner real seja conectado e aprovado:
+A checagem de extensão, MIME e assinatura básica não detecta malware e pode ser contornada por um cliente adulterado. Até que o serviço esteja implantado, saudável, conectado e aprovado com testes de arquivos limpos/infectados:
 - não afirmar que arquivos foram verificados;
 - não liberar uso com documentos corporativos sensíveis;
 - não declarar a funcionalidade pronta para produção.
