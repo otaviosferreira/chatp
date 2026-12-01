@@ -2,9 +2,10 @@ import { cookies } from "next/headers";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { clearRecoveryLink, generatePasswordRecoveryLink, inviteEmployee, resendEmployeeInstructions, updateEmployee } from "./actions";
+import { clearInviteLink, clearRecoveryLink, generatePasswordRecoveryLink, inviteEmployee, updateEmployee } from "./actions";
 import { isMicrosoftGraphConfigured } from "@/lib/email/microsoft-graph";
 import { InviteLinkActions } from "./invite-link-actions";
+import { isMicrosoftGraphConfigured } from "@/lib/email/microsoft-graph";
 import { AdminNavigation } from "../admin-navigation";
 
 export const dynamic = "force-dynamic";
@@ -13,8 +14,8 @@ type SearchParams = Promise<{ success?: string; error?: string }>;
 const messages: Record<string, string> = {
   nome: "Informe um nome válido.",
   dominio: "Use um e-mail do domínio corporativo autorizado.",
-  convite: "Não foi possível criar a conta inicial. Consulte os registros de Auth do Supabase.",
-  credencial: "A conta foi criada, mas não foi possível definir a senha temporária. Verifique o Supabase Auth.",
+  convite: "Não foi possível criar o convite inicial. Consulte os registros de Auth do Supabase.",
+  credencial: "A conta foi criada, mas não foi possível habilitar o primeiro acesso. Verifique o Supabase Auth.",
   recuperacao: "Não foi possível gerar o link de recuperação. Verifique o cadastro e os registros de Auth.",
   "conta-desativada": "Não é possível gerar recuperação para uma conta desativada. Reative o acesso primeiro.",
   "email-existente": "Este endereço já possui uma conta no Supabase Auth. Verifique o diretório ou utilize outro endereço corporativo.",
@@ -26,6 +27,7 @@ const messages: Record<string, string> = {
   atualizacao: "Não foi possível atualizar o cadastro.",
   config: "Não foi possível identificar a URL pública do ChatP.",
   secret: "A chave administrativa do Supabase ainda não está configurada na Vercel. A TI deve adicionar SUPABASE_SECRET_KEY como variável secreta do servidor.",
+  "email-envio": "O Microsoft 365 não confirmou o envio. Um link individual foi preservado nesta tela para encaminhamento manual seguro.",
   "graph-config": "O envio pelo Microsoft 365 ainda não está configurado. Confira as variáveis MS365_* no ambiente Preview.",
   "email-envio": "O cadastro foi realizado, mas o Microsoft 365 não confirmou o envio. Confira a configuração do Graph e tente reenviar as instruções.",
 
@@ -43,6 +45,7 @@ export default async function EmployeesAdminPage({ searchParams }: { searchParam
   const params = await searchParams;
   const cookieStore = await cookies();
   const recoveryLink = cookieStore.get("chatp_admin_recovery_link")?.value;
+  const inviteLink = cookieStore.get("chatp_admin_invite_link")?.value;
 
   return (
     <main className="app-shell">
@@ -61,13 +64,23 @@ export default async function EmployeesAdminPage({ searchParams }: { searchParam
           <div><span className="auth-eyebrow">Painel de TI</span><h1>Funcionários e acessos</h1><p className="muted">Cadastre funcionários, atualize permissões e bloqueie acessos sem apagar o histórico.</p></div>
           <span className="admin-count">{employees?.length ?? 0} cadastros</span>
         </div>
-        {params.success === "senha-temporaria" && <p className="success-notice">Funcionário cadastrado. O envio automático pelo Microsoft 365 não está configurado; encaminhe as instruções por canal corporativo autorizado. Primeiro acesso exige troca da senha temporária <strong>123456</strong>.</p>}
-        {params.success === "convite-email" && <p className="success-notice">Funcionário cadastrado e instruções encaminhadas pelo Microsoft 365.</p>}
+        {params.success === "convite-email" && <p className="success-notice">Funcionário cadastrado e link individual de primeiro acesso enviado pelo Microsoft 365.</p>}
+        {params.success === "convite-manual" && <p className="success-notice">Funcionário cadastrado. Copie o link individual abaixo e encaminhe por um canal corporativo autorizado.</p>}
         {params.success === "recuperacao-email" && <p className="success-notice">Link individual de recuperação enviado pelo Microsoft 365.</p>}
         {params.success === "instrucoes-enviadas" && <p className="success-notice">Instruções de acesso enviadas ao funcionário por Microsoft 365.</p>}
         {params.success === "atualizado" && <p className="success-notice">Cadastro atualizado e alteração registrada na auditoria.</p>}
         {params.success === "recuperacao" && <p className="success-notice">Link de recuperação gerado. Encaminhe-o diretamente ao funcionário por um canal corporativo autorizado.</p>}
         {params.error && <p className="notice">{messages[params.error] || "Não foi possível concluir a operação."}</p>}
+
+        {inviteLink && (
+          <section className="admin-card" aria-labelledby="invite-link-title">
+            <h2 id="invite-link-title">Link individual de primeiro acesso</h2>
+            <p className="muted">Encaminhe apenas ao funcionário cadastrado, por um canal corporativo autorizado. O link é individual e de uso único.</p>
+            <InviteLinkActions inviteLink={inviteLink} purpose="first-access" />
+            <form action={clearInviteLink}><button className="secondary-action" type="submit">Ocultar e descartar link desta tela</button></form>
+            <p className="admin-footnote">O link fica disponível na sessão administrativa por até 10 minutos. Depois de abrir, o funcionário deverá escolher sua própria senha.</p>
+          </section>
+        )}
 
         {recoveryLink && (
           <section className="admin-card" aria-labelledby="recovery-link-title">
@@ -89,7 +102,7 @@ export default async function EmployeesAdminPage({ searchParams }: { searchParam
             <label>Departamento<input name="department" maxLength={120} /></label>
             <button className="primary-button admin-submit" type="submit">Cadastrar funcionário</button>
           </form>
-          <p className="admin-footnote">Senha temporária da demo: <strong>123456</strong>. É uma credencial fraca, exclusiva para demonstração e não deve ser reutilizada em produção. O reenvio pelo Microsoft 365 depende da configuração Graph no servidor.</p>
+          <p className="admin-footnote">A senha não é pré-definida nem enviada pela TI: o funcionário escolhe a própria senha depois de validar o link individual de primeiro acesso.</p>
         </section>
 
         <section className="admin-card">
@@ -107,7 +120,7 @@ export default async function EmployeesAdminPage({ searchParams }: { searchParam
                   <div className="employee-actions">
                     <button className="secondary-action" type="submit">Salvar alterações</button>
                     {employee.status === "active" && <button className="secondary-action" type="submit" formAction={generatePasswordRecoveryLink}>Gerar recuperação</button>}
-                    {employee.status === "active" && <button className="secondary-action" type="submit" formAction={resendEmployeeInstructions} disabled={!isMicrosoftGraphConfigured()}>Enviar/reenviar instruções</button>}
+
                   </div>
                 </form>
               ))}
