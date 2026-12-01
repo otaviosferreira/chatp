@@ -112,7 +112,7 @@ Não afirmar que:
 - entrega SMTP/convites/recuperação por e-mail está totalmente validada;
 - testes em duas sessões independentes já passaram;
 - acessibilidade, carga ou teste de intrusão estão aprovados;
-- o README antigo de PDF/JPEG representa a allowlist atual sem resolver a divergência;
+- a allowlist PDF/JPEG foi aplicada na interface, no Storage e no banco, mas os testes manuais com arquivos reais ainda estão pendentes;
 - o build, isoladamente, comprova todas as funcionalidades.
 
 A apresentação deve comunicar com precisão o que foi construído, testado, demonstrado e o que continua pendente.
