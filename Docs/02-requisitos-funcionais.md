@@ -35,7 +35,7 @@ Os requisitos abaixo consolidam o comportamento identificado na implementação 
 - **RF-020 — Tipos aceitos:** a migration de 01/12/2026 permite PDF, DOC, DOCX, XLS, XLSX, PPT, PPTX, TXT e CSV, com MIME correspondente. **Status:** allowlist e constraints implementadas. Há divergência com o README e a especificação da Etapa 1, que ainda mencionam PDF/JPEG; validar a decisão com PO.
 - **RF-021 — Limite de tamanho:** o documento deve respeitar o máximo de 10 MiB (10.485.760 bytes). **Status:** limite configurado no bucket e validado pela RPC de registro de anexo.
 - **RF-022 — Download protegido:** somente participante ativo da conversa deve conseguir baixar o documento associado. **Status:** políticas Storage/RLS presentes; teste ponta a ponta com duas contas e tentativa de terceiro usuário pendentes.
-- **RF-023 — Varredura antimalware:** arquivos devem ser verificados por scanner real antes de serem considerados seguros. **Status:** integração preparada por endpoint, mas serviço/segredos externos ainda não configurados; não considerar concluído.
+- **RF-023 — Varredura antimalware:** arquivos devem ser verificados por scanner real antes de serem considerados seguros. **Status:** serviço ClamAV implementado em scanner/server.js, com blueprint Render e endpoint de integração na aplicação; implantação, configuração das variáveis, health check e teste real de arquivos limpos/infectados ainda não foram comprovados. Não considerar concluído até validar o fluxo completo.
 
 ## 2.5 Auditoria e governança
 
