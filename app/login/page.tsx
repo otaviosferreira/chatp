@@ -8,11 +8,11 @@ export default async function LoginPage({
   const params = await searchParams;
   return (
     <main className="auth-shell">
-      <section className="auth-brand" aria-label="ChatP Calunga">
-        <div className="brand-mark"><span className="brand-symbol" aria-hidden="true">C</span> CALUNGA</div>
+      <section className="auth-brand" aria-label="ChatP Kalunga">
+        <div className="brand-mark">Kalunga</div>
         <div className="brand-copy">
           <h1>Conexão segura. Comunicação interna.</h1>
-          <p>Um espaço privado para aproximar equipes, compartilhar informações e manter a comunicação da Calunga organizada.</p>
+          <p>Um espaço privado para aproximar equipes, compartilhar informações e manter a comunicação da Kalunga organizada.</p>
         </div>
         <div className="brand-foot">Ambiente corporativo privado · Acesso monitorado</div>
       </section>
