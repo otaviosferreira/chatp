@@ -41,20 +41,21 @@ function safeEqual(left, right) {
 async function getSignatureStatus() {
   const entries = await fs.readdir(CLAMAV_DATABASE, { withFileTypes: true });
   const dailyFiles = entries
-    .filter((entry) => entry.isFile() && /^daily\.(cvd|cld)$/.test(entry.name))
-    .map((entry) => entry.name);
+    .filter((entry) => entry.isFile() && /^daily\.(cvd|cld)$/.test(entry.name));
 
   if (dailyFiles.length === 0) throw new Error("CLAMAV_DAILY_DEFINITIONS_MISSING");
 
-  const stats = await Promise.all(dailyFiles.map((name) => fs.stat(path.join(CLAMAV_DATABASE, name))));
-  const updatedAtMs = Math.max(...stats.map((stat) => stat.mtimeMs));
-  const ageMs = Date.now() - updatedAtMs;
+  // Use the last successful freshclam check, not the DB file mtime.
+  // A current database can remain unchanged when no new signatures are published.
+  const check = await fs.stat(path.join(CLAMAV_DATABASE, ".freshclam-last-success"));
+  const checkedAtMs = check.mtimeMs;
+  const ageMs = Date.now() - checkedAtMs;
   if (!Number.isFinite(ageMs) || ageMs < -5 * 60 * 1000 || ageMs > MAX_SIGNATURE_AGE_MS) {
-    throw new Error("CLAMAV_DAILY_DEFINITIONS_STALE");
+    throw new Error("CLAMAV_SIGNATURE_CHECK_STALE");
   }
 
   return {
-    updatedAt: new Date(updatedAtMs).toISOString(),
+    lastSuccessfulCheckAt: new Date(checkedAtMs).toISOString(),
     ageHours: Math.round(ageMs / (60 * 60 * 1000) * 10) / 10,
   };
 }
@@ -172,7 +173,7 @@ async function runAttachmentScan(attachmentId) {
       ], { timeout: 120000, maxBuffer: 1024 * 1024 });
 
       await updateScanStatus(attachmentId, "clean", `ClamAV ${version}`);
-      return { status: "clean", engine: version, signaturesUpdatedAt: signatureStatus.updatedAt };
+      return { status: "clean", engine: version, lastSuccessfulSignatureCheckAt: signatureStatus.lastSuccessfulCheckAt };
     } catch (scanError) {
       const code = Number(scanError?.code);
       const output = `${scanError?.stdout || ""}\n${scanError?.stderr || ""}`;
@@ -215,7 +216,7 @@ const server = http.createServer(async (req, res) => {
       res.writeHead(200).end(JSON.stringify({
         status: "ok",
         scanner: "ClamAV",
-        signaturesUpdatedAt: signatures.updatedAt,
+        lastSuccessfulSignatureCheckAt: signatures.lastSuccessfulCheckAt,
         signatureAgeHours: signatures.ageHours,
       }));
     } catch {
