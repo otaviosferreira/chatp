@@ -3,12 +3,18 @@ import { createClient } from "@/lib/supabase/server";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
+export const maxDuration = 150;
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export async function POST(_request: NextRequest, context: { params: Promise<{ id: string }> }) {
   const { id } = await context.params;
   if (!UUID.test(id)) return NextResponse.json({ error: "invalid_attachment_id" }, { status: 400 });
+
+  const origin = _request.headers.get("origin");
+  if (origin && origin !== _request.nextUrl.origin) {
+    return NextResponse.json({ error: "origin_not_allowed" }, { status: 403 });
+  }
 
   const supabase = await createClient();
   const { data: { user }, error: authError } = await supabase.auth.getUser();
