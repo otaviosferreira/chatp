@@ -1,17 +1,60 @@
 # ChatApp Calunga
 
-Sistema de comunicação corporativa interna da Calunga.
+Sistema web de comunicação corporativa interna da Calunga. O repositório é identificado como **ChatP**.
 
-## Estado inicial
-O repositório foi inicializado para a execução linear do projeto. A primeira entrega é a Etapa 1: especificação técnica, modelo de dados e controles de segurança.
+## Estado do projeto
+
+A implementação principal em validação está na branch `feat/etapa-4-comunicacao`, associada à [PR #74](https://github.com/otaviosferreira/chatp/pull/74), que permanece aberta e em rascunho. A branch contém a aplicação Next.js, autenticação, administração, conversas, grupos, mensagens, recibos, pesquisa, auditoria e upload/download de documentos em Storage privado.
+
+O ambiente documentado para demonstração é o Vercel Preview. **Não há autorização de produção registrada.** Testes em duas sessões de navegador, validações de acessibilidade, revisão independente de segurança e outros critérios de aceite ainda precisam ser concluídos.
 
 ## Regras essenciais
-- Acesso exclusivo de funcionários cadastrados pela TI; sem auto-cadastro.
-- Contas são desabilitadas, nunca excluídas.
-- Conversas 1:1 e grupos internos; sem comunicados em massa.
-- Mensagens de texto; anexos somente PDF e JPEG.
-- Sem áudio, câmera, PNG, planilhas ou documentos DOC/DOCX.
-- Auditoria de TI com trilha de acesso e fluxo formal de solicitação.
-- Nenhuma etapa futura começa sem aprovação explícita da etapa anterior.
 
-Consulte `docs/ETAPA-1-ESPECIFICACAO-TECNICA.md` e `supabase/migrations/20261124191241_etapa_1_modelo_dados_seguranca.sql`.
+- Acesso destinado a funcionários cadastrados pela TI; não há auto cadastro na interface.
+- Contas desativadas não devem acessar as áreas protegidas.
+- Conversas diretas e grupos internos, com limite de 50 participantes por grupo.
+- Mensagens de texto com recibos individuais de entrega e leitura.
+- Documentos armazenados em bucket privado, com limite de 10 MiB.
+- A migration mais recente aceita PDF, DOC, DOCX, XLS, XLSX, PPT, PPTX, TXT e CSV, com MIME correspondente.
+- **Atenção:** documentos antigos ainda mencionam somente PDF/JPEG. Essa divergência com a migration mais recente precisa ser confirmada pelo Product Owner e alinhada antes do aceite.
+- O repositório contém um serviço ClamAV em `scanner/server.js` e um blueprint Render em `render.yaml`; implantação, health check e conexão segura com a aplicação precisam de comprovação operacional.
+- Auditoria administrativa e fluxo de solicitações formais fazem parte do escopo.
+- Nenhum deploy em produção sem revisão e autorização explícita.
+
+## Tecnologias
+
+- Next.js 16.4.5
+- React 19.2.0
+- TypeScript 5.9.3
+- Node.js 22.x
+- Supabase Auth, PostgreSQL, Row Level Security (RLS), Realtime e Storage
+- Vercel para hospedagem dos ambientes web
+- Render previsto para hospedar o serviço ClamAV
+
+## Documentação
+
+### Documentação consolidada do produto e apresentação A3
+
+Comece pelo [índice da documentação](docs/00-indice-documentacao.md). A pasta **docs/** reúne:
+
+- visão geral do produto;
+- requisitos funcionais e não funcionais;
+- regras de negócio e casos de uso;
+- critérios de aceitação e matriz de rastreabilidade;
+- arquitetura, modelo de dados e segurança;
+- roteiro completo para a apresentação A3;
+- checklist dos slides, Issues e evidências;
+- pendências e decisões que precisam ser resolvidas.
+
+### Registros técnicos por etapa
+
+Os registros de execução, testes, integração e operação por etapa também estão nesta mesma pasta `docs/`, ao lado da documentação consolidada. Consulte [docs/STATUS-EXECUCAO.md](docs/STATUS-EXECUCAO.md) e os documentos de cada etapa.
+
+## Segurança
+
+- Nunca versionar `SUPABASE_SECRET_KEY`, tokens ou credenciais.
+- Variáveis privilegiadas devem ficar somente como segredos server-side.
+- O acesso a mensagens e documentos deve respeitar as políticas RLS e a participação ativa na conversa.
+- Testes de banco devem usar dados fictícios e transações revertidas quando aplicável.
+- A presença do código ClamAV não comprova, por si só, que o serviço esteja implantado e operacional.
+- Consulte [docs/11-pendencias-e-decisoes.md](docs/11-pendencias-e-decisoes.md) antes de declarar o projeto pronto para produção.
