@@ -80,3 +80,17 @@ Nenhum merge, alteração de Production ou fechamento de Issues será feito sem 
 - PR #74 permanece Draft/open e mergeable no momento da consulta. Consulte a PR para obter o SHA mais recente da branch.
 - O check Vercel desse head está bloqueado por `api-deployments-free-per-day`/limite de deployments do plano, não por erro de compilação. O último Preview da interface que ficou READY é o commit `0341ac1`; o head mais recente não tem build/CI completo confirmado nesta atualização.
 - Continuam pendentes testes manuais com arquivos reais e duas contas, acesso negado a terceiro, scanner ClamAV implantado e operacional, EICAR no Render e aceite SQA independente.
+
+
+## Atualização — identidade visual Kalunga e temas — 01/12/2026
+
+- **Branch:** `feat/identidade-kalunga-tema`.
+- **PR:** [#77 — Identidade visual Kalunga e temas claro/escuro](https://github.com/otaviosferreira/chatp/pull/77), Draft/open, base `feat/etapa-4-comunicacao`; sem merge e sem deploy em Production.
+- **Commit do head registrado:** `33849d246cd0fc803a7df6ea743be51233e86b13`.
+- **Implementado:** wordmark Kalunga nas telas; identidade monocromática; tema escuro padrão; alternância global para modo claro; persistência da preferência em `localStorage`; fallback quando o armazenamento local falha; estilos temáticos para login, chat, modais e administração.
+- **Gestão:** Issues #57 (UX) e #65 (Tech Lead) atualizadas e mantidas abertas. Documentos de visão geral, RF, critérios, pendências e testes manuais atualizados.
+- **CI GitHub Actions:** execução [46713586357](https://github.com/otaviosferreira/chatp/actions/runs/46713586357) em andamento no head informado. Instalação, `npm audit` e sintaxe dos scripts concluídas com sucesso; build Docker, TypeScript, ESLint e Next.js ainda sem resultado final nesta atualização.
+- **Validação manual:** ainda pendentes screenshots e testes nos modos escuro/claro para login, inbox, chat individual/grupo, modais e painéis; persistência após recarga/nova aba; contraste, teclado, leitor de tela e responsividade.
+- **Preview Vercel:** URL atual desta PR ainda não confirmada. A liberação não deve ser presumida a partir da abertura da PR ou da execução da CI.
+
+A alteração visual está implementada na branch, mas o aceite depende da conclusão da CI e dos testes manuais listados em `docs/ETAPA-6-TESTES-MANUAIS.md`.
