@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 
 type Message = {
@@ -12,6 +12,19 @@ type Message = {
   sender_name: string;
 };
 
+type Attachment = {
+  id: string;
+  message_id: string;
+  conversation_id: string;
+  bucket_id: string;
+  object_path: string;
+  original_name: string;
+  extension: string;
+  mime_type: string;
+  size_bytes: number;
+  created_at: string;
+};
+
 type Receipt = {
   message_id: string;
   user_id: string;
@@ -19,11 +32,20 @@ type Receipt = {
   read_at: string | null;
 };
 
+function formatFileSize(bytes: number) {
+  const size = Number(bytes);
+  if (!Number.isFinite(size) || size < 0) return "";
+  if (size < 1024) return `${size} B`;
+  if (size < 1024 * 1024) return `${(size / 1024).toFixed(0)} KB`;
+  return `${(size / (1024 * 1024)).toFixed(1)} MB`;
+}
+
 export function ChatThread({
   conversationId,
   currentUserId,
   initialMessages,
   initialReceipts,
+  initialAttachments,
   hasMoreInitialMessages,
   sendMessage,
 }: {
@@ -31,16 +53,25 @@ export function ChatThread({
   currentUserId: string;
   initialMessages: Message[];
   initialReceipts: Receipt[];
+  initialAttachments: Attachment[];
   hasMoreInitialMessages: boolean;
-  sendMessage: (formData: FormData) => Promise<void>;
+  sendMessage: (formData: FormData) => Promise<{ error?: string }>;
 }) {
   const supabase = useMemo(() => createClient(), []);
   const [messages, setMessages] = useState(initialMessages);
   const [receipts, setReceipts] = useState(initialReceipts);
+  const [attachments, setAttachments] = useState(initialAttachments);
   const [hasMore, setHasMore] = useState(hasMoreInitialMessages);
   const [loadingOlder, setLoadingOlder] = useState(false);
   const [notificationState, setNotificationState] = useState("Notificações desativadas");
+  const [bodyText, setBodyText] = useState("");
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [sending, setSending] = useState(false);
+  const [composerError, setComposerError] = useState("");
+  const [downloadingId, setDownloadingId] = useState<string | null>(null);
+  const [downloadError, setDownloadError] = useState("");
   const listEnd = useRef<HTMLDivElement>(null);
+  const fileInput = useRef<HTMLInputElement>(null);
   const preserveScrollAfterPrepend = useRef(false);
   const [historyError, setHistoryError] = useState("");
 
@@ -69,6 +100,17 @@ export function ChatThread({
             new Notification("Nova mensagem no ChatP", { body: "Você recebeu uma nova mensagem." });
           }
         }
+      })
+      .on("postgres_changes", {
+        event: "INSERT",
+        schema: "public",
+        table: "attachments",
+        filter: `conversation_id=eq.${conversationId}`,
+      }, (payload) => {
+        const attachment = payload.new as Attachment;
+        setAttachments((current) => current.some((item) => item.id === attachment.id)
+          ? current
+          : [...current, attachment]);
       })
       .on("postgres_changes", {
         event: "UPDATE",
@@ -128,6 +170,19 @@ export function ChatThread({
         sender_name: names.get(row.sender_id) || "Funcionário",
       }));
 
+      const olderIds = olderMessages.map((message) => message.id);
+      if (olderIds.length) {
+        const { data: olderAttachments } = await supabase.from("attachments")
+          .select("id,message_id,conversation_id,bucket_id,object_path,original_name,extension,mime_type,size_bytes,created_at")
+          .in("message_id", olderIds);
+        if (olderAttachments?.length) {
+          setAttachments((current) => {
+            const existing = new Set(current.map((item) => item.id));
+            return [...current, ...olderAttachments.filter((item) => !existing.has(item.id))];
+          });
+        }
+      }
+
       preserveScrollAfterPrepend.current = true;
       setMessages((current) => {
         const existing = new Set(current.map((message) => message.id));
@@ -138,6 +193,58 @@ export function ChatThread({
       setHistoryError("Não foi possível carregar mensagens anteriores. Tente novamente.");
     } finally {
       setLoadingOlder(false);
+    }
+  }
+
+  async function handleSend(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    if (!bodyText.trim() && !selectedFile) {
+      setComposerError("Escreva uma mensagem ou selecione um documento.");
+      return;
+    }
+
+    setSending(true);
+    setComposerError("");
+    try {
+      const result = await sendMessage(new FormData(form));
+      if (result?.error) {
+        setComposerError(result.error);
+        return;
+      }
+      form.reset();
+      setBodyText("");
+      setSelectedFile(null);
+      setComposerError("");
+    } catch {
+      setComposerError("Não foi possível enviar. Verifique a conexão e tente novamente.");
+    } finally {
+      setSending(false);
+    }
+  }
+
+  async function downloadAttachment(attachment: Attachment) {
+    setDownloadingId(attachment.id);
+    setDownloadError("");
+    try {
+      const { data, error } = await supabase.storage
+        .from(attachment.bucket_id)
+        .download(attachment.object_path);
+      if (error || !data) throw error ?? new Error("Arquivo não encontrado");
+
+      const objectUrl = URL.createObjectURL(data);
+      const link = document.createElement("a");
+      link.href = objectUrl;
+      link.download = attachment.original_name;
+      link.rel = "noopener";
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(objectUrl), 1500);
+    } catch {
+      setDownloadError("Não foi possível baixar este documento. Confirme se você ainda participa da conversa.");
+    } finally {
+      setDownloadingId(null);
     }
   }
 
@@ -159,6 +266,7 @@ export function ChatThread({
 
       <div className="message-list" aria-live="polite" aria-relevant="additions">
         {historyError && <p className="notice" role="alert">{historyError}</p>}
+        {downloadError && <p className="notice" role="alert">{downloadError}</p>}
         {hasMore && (
           <button className="secondary-action" type="button" onClick={loadOlderMessages} disabled={loadingOlder}>
             {loadingOlder ? "Carregando..." : "Carregar mensagens anteriores"}
@@ -167,6 +275,7 @@ export function ChatThread({
         {messages.map((message) => {
           const own = message.sender_id === currentUserId;
           const messageReceipts = receipts.filter((receipt) => receipt.message_id === message.id);
+          const messageAttachments = attachments.filter((attachment) => attachment.message_id === message.id);
           const delivered = messageReceipts.filter((receipt) => receipt.delivered_at).length;
           const read = messageReceipts.filter((receipt) => receipt.read_at).length;
           const status = !own ? "" : read > 0
@@ -176,8 +285,30 @@ export function ChatThread({
           return (
             <article className={own ? "message-bubble own-message" : "message-bubble"} key={message.id}>
               {!own && <strong className="message-sender">{message.sender_name}</strong>}
-              <p>{message.body}</p>
-              <footer><time dateTime={message.created_at}>{new Date(message.created_at).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}</time>{status && <span>{status}</span>}</footer>
+              {message.body && <p>{message.body}</p>}
+              {messageAttachments.map((attachment) => (
+                <div className="chat-attachment-card" key={attachment.id}>
+                  <div className="chat-attachment-details">
+                    <span className="chat-attachment-icon" aria-hidden="true">📄</span>
+                    <span>
+                      <strong title={attachment.original_name}>{attachment.original_name}</strong>
+                      <small>{attachment.extension.toUpperCase()} · {formatFileSize(attachment.size_bytes)}</small>
+                    </span>
+                  </div>
+                  <button
+                    className="chat-attachment-download"
+                    type="button"
+                    onClick={() => downloadAttachment(attachment)}
+                    disabled={downloadingId === attachment.id}
+                  >
+                    {downloadingId === attachment.id ? "Baixando..." : "Baixar"}
+                  </button>
+                </div>
+              ))}
+              <footer>
+                <time dateTime={message.created_at}>{new Date(message.created_at).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}</time>
+                {status && <span>{status}</span>}
+              </footer>
             </article>
           );
         })}
@@ -185,10 +316,54 @@ export function ChatThread({
         <div ref={listEnd} />
       </div>
 
-      <form action={sendMessage} className="message-composer">
+      <form onSubmit={handleSend} className="message-composer" encType="multipart/form-data">
         <input type="hidden" name="conversation_id" value={conversationId} />
-        <textarea name="body" rows={2} maxLength={10000} required placeholder="Escreva uma mensagem..." aria-label="Mensagem" />
-        <button className="primary-button" type="submit">Enviar</button>
+        <textarea
+          name="body"
+          rows={2}
+          maxLength={10000}
+          value={bodyText}
+          onChange={(event) => setBodyText(event.target.value)}
+          placeholder="Escreva uma mensagem..."
+          aria-label="Mensagem"
+        />
+        <div className="message-composer-tools">
+          <label className="chat-attachment-picker" htmlFor={`chat-attachment-${conversationId}`}>
+            <span aria-hidden="true">📎</span> Anexar documento
+          </label>
+          <input
+            ref={fileInput}
+            id={`chat-attachment-${conversationId}`}
+            className="chat-attachment-input"
+            type="file"
+            name="attachment"
+            accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv"
+            onChange={(event) => {
+              setSelectedFile(event.target.files?.[0] ?? null);
+              setComposerError("");
+            }}
+          />
+          <span className="chat-attachment-hint">PDF, Word, Excel, PowerPoint, TXT ou CSV · até 10 MB</span>
+          <button className="primary-button" type="submit" disabled={sending || (!bodyText.trim() && !selectedFile)}>
+            {sending ? "Enviando..." : "Enviar"}
+          </button>
+        </div>
+        {selectedFile && (
+          <div className="chat-selected-file">
+            <span>{selectedFile.name} · {formatFileSize(selectedFile.size)}</span>
+            <button
+              type="button"
+              className="chat-remove-file"
+              onClick={() => {
+                setSelectedFile(null);
+                if (fileInput.current) fileInput.current.value = "";
+              }}
+            >
+              Remover
+            </button>
+          </div>
+        )}
+        {composerError && <p className="chat-composer-error" role="alert">{composerError}</p>}
       </form>
     </section>
   );
