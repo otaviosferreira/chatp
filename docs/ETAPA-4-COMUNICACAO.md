@@ -33,7 +33,7 @@ As funções RPC expostas no schema `public` são `SECURITY DEFINER` intencional
 
 A migration `20261201190000_chatp_document_attachments.sql` cria/configura o bucket privado `chat-attachments` (10 MB; PDF, Word, Excel, PowerPoint, TXT e CSV), políticas de upload/leitura/remoção em `storage.objects` e a RPC `create_message_with_attachment` como `SECURITY INVOKER`, executável apenas por `authenticated`. O objeto é salvo em pasta por conversa e remetente; a leitura exige metadado associado e participação ativa. A tabela `attachments` também foi adicionada ao Supabase Realtime.
 
-O servidor confere extensão, MIME informado, limite de tamanho e assinatura básica do conteúdo antes do upload. Essas verificações **não substituem um antivírus**: scanner antimalware ainda não foi integrado, portanto os arquivos não são marcados como verificados e o uso com documentos sensíveis/produção segue bloqueado até essa etapa.
+O arquivo é enviado diretamente do navegador para o bucket privado, sem passar pelo corpo da Server Action da Vercel. A interface confere extensão, MIME informado e assinatura básica antes do envio; a política do bucket aplica tamanho/MIME e RLS aplica autorização. As verificações no navegador podem ser contornadas por um cliente modificado e **não substituem antivírus**: scanner antimalware ainda não foi integrado, portanto os arquivos não são marcados como verificados e o uso com documentos sensíveis/produção segue bloqueado até essa etapa.
 
 ## Arquivos
 
