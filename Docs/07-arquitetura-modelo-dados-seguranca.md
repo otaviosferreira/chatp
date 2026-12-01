@@ -73,7 +73,7 @@ A migration 20261201190000_chatp_document_attachments.sql configura o bucket cha
 
 A RPC create_message_with_attachment valida participação, estado da conversa, extensão/MIME, limite de tamanho e caminho do objeto, e registra mensagem/metadados de forma atômica.
 
-**Limitação crítica:** o endpoint app/api/attachments/[id]/scan/route.ts depende de ANTIVIRUS_SCAN_URL e ANTIVIRUS_SCAN_TOKEN. Sem essas variáveis e um serviço real, o endpoint retorna estado pendente/indisponível. A validação de extensão, MIME ou assinatura básica não é antivírus. Não declarar documentos como limpos nem liberar uso com documentos sensíveis ou produção antes da integração.
+**Limitação crítica:** o repositório contém um serviço ClamAV em scanner/server.js, um Dockerfile e um blueprint Render (render.yaml). O serviço exige SUPABASE_URL, SUPABASE_SECRET_KEY e SCANNER_API_TOKEN; a aplicação Next.js exige ANTIVIRUS_SCAN_URL e ANTIVIRUS_SCAN_TOKEN para chamá-lo. Não foi comprovado nesta revisão que o serviço esteja implantado/saudável nem que as variáveis estejam conectadas corretamente nos ambientes. A validação de extensão, MIME ou assinatura básica não é antivírus. Não declarar documentos como limpos nem liberar uso com documentos sensíveis/produção antes de testar health check, envio, resultado clean/infected e atualização de scan_status.
 
 ## 7.6 Validações registradas
 
