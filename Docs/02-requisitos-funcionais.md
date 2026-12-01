@@ -50,3 +50,10 @@ Os requisitos abaixo consolidam o comportamento identificado na implementação 
 2. O código existente na branch não implica que todos os critérios de aceitação estejam aprovados.
 3. Qualquer mudança nos tipos de anexo deve ser aprovada pelo PO e refletida no README, nesta documentação, nas constraints, no Storage e nos testes.
 4. Não marcar RF-023 como concluído até que o scanner esteja configurado, execute análise real e tenha resultado verificável.
+
+
+## 2.7 Identidade visual e preferências de interface
+
+- **RF-028 — Marca institucional:** a interface deve apresentar o wordmark **Kalunga** de forma consistente nas telas de login, conversas, solicitações e administração. **Status:** markup e estilos atualizados na branch `feat/identidade-kalunga-tema`; revisão visual manual pendente.
+- **RF-029 — Alternância de tema:** o usuário deve poder alternar globalmente entre modo escuro e modo claro, com modo escuro como padrão inicial. **Status:** controle global e tokens CSS implementados na branch; teste manual em todas as áreas pendente.
+- **RF-030 — Persistência de tema:** a preferência escolhida deve permanecer após recarregar a página por meio do armazenamento local do navegador; falha de armazenamento não deve impedir a troca durante a sessão. **Status:** implementado com `localStorage` e fallback; validação em navegadores diferentes pendente.
