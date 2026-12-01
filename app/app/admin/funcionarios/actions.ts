@@ -9,7 +9,7 @@ import { escapeHtml, isMicrosoftGraphConfigured, sendMicrosoftGraphEmail } from 
 
 const DOMAIN = (process.env.CORPORATE_EMAIL_DOMAIN || "ulife.com.br").toLowerCase().replace(/^@/, "");
 const RECOVERY_COOKIE = "chatp_admin_recovery_link";
-const TEMPORARY_PASSWORD = "123456";
+const INVITE_COOKIE = "chatp_admin_invite_link";
 
 async function requireItAdmin() {
   const supabase = await createClient();
@@ -73,14 +73,20 @@ export async function inviteEmployee(formData: FormData) {
   if (fullName.length < 2 || fullName.length > 160) redirect("/app/admin/funcionarios?error=nome");
   if (!validEmail(email)) redirect("/app/admin/funcionarios?error=dominio");
 
+  const siteUrl = getPublicSiteUrl();
+  if (!siteUrl) redirect("/app/admin/funcionarios?error=config");
+
   const admin = createAdminClient();
   const { data: generated, error: inviteError } = await admin.auth.admin.generateLink({
     type: "invite",
     email,
-    options: { data: { full_name: fullName } },
+    options: {
+      data: { full_name: fullName },
+      redirectTo: `${siteUrl}/auth/confirm?flow=invite`,
+    },
   });
 
-  if (inviteError || !generated.user) {
+  if (inviteError || !generated.user || !generated.properties?.action_link) {
     const providerCode = String(inviteError?.code ?? "");
     const providerMessage = String(inviteError?.message ?? "").toLowerCase();
     if (providerCode === "email_exists" || providerMessage.includes("already been registered") || providerMessage.includes("already exists")) {
@@ -89,10 +95,8 @@ export async function inviteEmployee(formData: FormData) {
     redirect("/app/admin/funcionarios?error=convite");
   }
 
-  // DEMO ONLY: conta recebe senha temporária compartilhada e é obrigada a trocá-la no primeiro login.
+  // A senha é criada pelo próprio funcionário após resgatar seu link de uso único.
   const { error: authUpdateError } = await admin.auth.admin.updateUserById(generated.user.id, {
-    password: TEMPORARY_PASSWORD,
-    email_confirm: true,
     app_metadata: { ...generated.user.app_metadata, force_password_change: true },
   });
   if (authUpdateError) redirect("/app/admin/funcionarios?error=credencial");
@@ -114,39 +118,47 @@ export async function inviteEmployee(formData: FormData) {
       });
   if (profileWrite.error) redirect("/app/admin/funcionarios?error=perfil");
 
-  await writeAudit(user.id, "employee.invited", generated.user.id, { email, department, onboarding: "temporary_password" });
+  await writeAudit(user.id, "employee.invited", generated.user.id, { email, department, onboarding: "one_time_invite_link" });
+  const cookieStore = await cookies();
+  cookieStore.delete(INVITE_COOKIE);
 
-  let mailSent = false;
   if (isMicrosoftGraphConfigured()) {
-    const siteUrl = getPublicSiteUrl();
-    if (!siteUrl) redirect("/app/admin/funcionarios?error=config");
     try {
       await sendMicrosoftGraphEmail({
         to: email,
-        subject: "Acesso inicial ao ChatP",
+        subject: "Seu primeiro acesso ao ChatP",
         html: `<p>Olá, ${escapeHtml(fullName)}.</p>
-          <p>Sua conta corporativa no ChatP foi criada pela equipe de TI.</p>
-          <p><strong>Endereço:</strong> ${escapeHtml(email)}<br/>
-          <strong>Senha temporária da demonstração:</strong> 123456</p>
-          <p>Acesse <a href="${escapeHtml(siteUrl + "/login")}">ChatP</a>. No primeiro acesso, será obrigatório criar uma senha pessoal.</p>
-          <p>Por segurança, altere a senha assim que entrar e não compartilhe suas credenciais.</p>`,
+          <p>A equipe de TI criou seu acesso ao ChatP.</p>
+          <p><a href="${escapeHtml(generated.properties.action_link)}">Ativar acesso e criar senha pessoal</a></p>
+          <p>O link é individual e de uso único. Ao abri-lo, escolha sua própria senha para concluir o primeiro acesso.</p>
+          <p>Se não esperava este convite, avise a equipe de TI.</p>`,
       });
-      mailSent = true;
       await writeAudit(user.id, "employee.invite_email_sent", generated.user.id, { email, provider: "microsoft_graph" });
-    } catch {
       revalidatePath("/app/admin/funcionarios");
-      redirect("/app/admin/funcionarios?error=email-envio");
+      redirect("/app/admin/funcionarios?success=convite-email");
+    } catch {
+      // Preserve an individually scoped link so TI can deliver it through an approved channel.
+      cookieStore.set(INVITE_COOKIE, generated.properties.action_link, {
+        httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "strict",
+        path: "/", maxAge: 10 * 60,
+      });
+      revalidatePath("/app/admin/funcionarios");
+      redirect("/app/admin/funcionarios?success=convite-manual&error=email-envio");
     }
   }
 
+  cookieStore.set(INVITE_COOKIE, generated.properties.action_link, {
+    httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "strict",
+    path: "/", maxAge: 10 * 60,
+  });
   revalidatePath("/app/admin/funcionarios");
-  redirect(mailSent
-    ? "/app/admin/funcionarios?success=convite-email"
-    : "/app/admin/funcionarios?success=senha-temporaria");
+  redirect("/app/admin/funcionarios?success=convite-manual");
 }
 
 export async function clearInviteLink() {
   await requireItAdmin();
+  const cookieStore = await cookies();
+  cookieStore.delete(INVITE_COOKIE);
   revalidatePath("/app/admin/funcionarios");
 }
 
