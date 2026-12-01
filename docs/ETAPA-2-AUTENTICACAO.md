@@ -124,7 +124,7 @@ Os controles estruturais do banco e a configuração visual de signup foram veri
 
 ## Correção da recuperação self-service — 01/12/2026
 
-O fluxo atualizado abre diretamente `/auth/definir-senha?mode=recovery`. O token de recuperação é enviado como `token_hash` e só é validado quando o usuário envia o formulário de nova senha. A página GET não consome o token, evitando que verificadores automáticos de links do Microsoft 365 o utilizem antes do usuário. A validação do token e a atualização da senha acontecem no servidor; a recuperação comum não depende de `SUPABASE_SECRET_KEY`.
+O link direciona para `/auth/confirm?flow=recovery` com `token_hash` e `type=recovery`. O callback apenas encaminha o token para `/auth/definir-senha`; ele não o consome. O token só é validado quando o usuário envia o formulário de nova senha. Assim, verificadores automáticos de links do Microsoft 365 podem acessar a URL sem consumir o token. A validação e a atualização acontecem no servidor; a recuperação comum não depende de `SUPABASE_SECRET_KEY`.
 
 ### Configuração obrigatória do template no Supabase
 
@@ -137,7 +137,7 @@ No projeto `chatapp-dev`, abrir **Authentication → Emails → Templates → Re
 <p>Se você não solicitou a alteração, ignore esta mensagem.</p>
 ```
 
-Manter o destino configurado por `resetPasswordForEmail`; a URL de retorno deve estar autorizada em **Authentication → URL Configuration → Redirect URLs** para os ambientes utilizados, incluindo o caminho `/auth/definir-senha` no Preview e em Production. Não reutilizar links antigos: após salvar o template, solicitar um novo e-mail de recuperação.
+Manter o destino configurado por `resetPasswordForEmail` (Preview: `/auth/confirm?flow=recovery`). Autorizar em **Authentication → URL Configuration → Redirect URLs** o domínio estável da branch Preview com o caminho `/auth/confirm`, além do domínio de Production usado quando o ambiente for Production. O caminho `/auth/definir-senha` é um redirecionamento interno da aplicação e não precisa estar na allow-list. Não reutilizar links antigos: após salvar o template, solicitar um novo e-mail de recuperação.
 
 ### Validação pendente
 
@@ -155,4 +155,9 @@ Manter o destino configurado por `resetPasswordForEmail`; a URL de retorno deve 
 - O teste real de e-mail/redefinição em outro dispositivo permanece pendente até a atualização do template Reset Password no Dashboard do Supabase e a emissão de um link novo.
 
 
-- Em Preview, o link de recuperação usa agora `VERCEL_BRANCH_URL` (URL estável da branch), com fallback para `VERCEL_URL`. Autorizar em Supabase Redirect URLs o endereço de branch `https://chatp-git-feat-etapa-4-com-a6c687-otavioferreira-5984s-projects.vercel.app/auth/definir-senha`; em Production, autorizar também o domínio final de produção com o mesmo caminho.
+- Em Preview, o link de recuperação usa `VERCEL_BRANCH_URL` (URL estável da branch), com fallback para `VERCEL_URL`. Autorizar em Supabase Redirect URLs o endereço de branch `https://chatp-git-feat-etapa-4-com-a6c687-otavioferreira-5984s-projects.vercel.app/auth/confirm`; em Production, autorizar também o domínio final de produção com `/auth/confirm`.
+
+
+### Ajuste de compatibilidade do callback — 01/12/2026
+
+O app mantém a URL externa `/auth/confirm?flow=recovery`, já utilizada pelos fluxos de autenticação anteriores. Para `token_hash` com `type=recovery`, essa rota somente encaminha para o formulário; a verificação ocorre no envio do formulário. Os callbacks PKCE antigos continuam suportados.
