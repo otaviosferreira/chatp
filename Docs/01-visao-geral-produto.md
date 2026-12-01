@@ -2,9 +2,9 @@
 
 ## 1.1 Identificação
 
-- **Nome para apresentação:** ChatApp Calunga.
+- **Nome para apresentação:** ChatApp Kalunga.
 - **Identificação no repositório:** ChatP.
-- **Organização atendida:** Calunga.
+- **Organização atendida:** Kalunga.
 - **Tipo:** aplicação web de comunicação corporativa interna.
 - **Público principal:** funcionários cadastrados pela equipe de TI.
 - **Perfis do sistema:** employee e it_admin.
@@ -15,7 +15,7 @@
 
 ## 1.2 Problema
 
-A Calunga precisa de um canal próprio para comunicação corporativa entre funcionários, com controle institucional de contas, conversas, arquivos, solicitações formais e auditoria. O projeto busca reduzir a dependência de ferramentas externas para a comunicação interna e concentrar as informações em uma aplicação administrada pela organização.
+A Kalunga precisa de um canal próprio para comunicação corporativa entre funcionários, com controle institucional de contas, conversas, arquivos, solicitações formais e auditoria. O projeto busca reduzir a dependência de ferramentas externas para a comunicação interna e concentrar as informações em uma aplicação administrada pela organização.
 
 O sistema não deve ser apresentado como garantia de que a empresa sempre será notificada antes de qualquer requisição externa de dados. A possibilidade de aviso depende da legislação, da natureza da requisição e da avaliação jurídica da organização.
 
