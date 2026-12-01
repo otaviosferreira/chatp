@@ -52,7 +52,7 @@ export default async function AdminDashboardPage() {
   return (
     <main className="app-shell">
       <header className="app-header">
-        <div><div className="brand-mark"><span className="brand-symbol" aria-hidden="true">C</span> CALUNGA · ChatP</div><p className="admin-header-subtitle">Central de administração e governança</p></div>
+        <div><div className="brand-mark"><span className="brand-wordmark">Kalunga</span><span className="brand-product">ChatP</span></div><p className="admin-header-subtitle">Central de administração e governança</p></div>
         <Link className="secondary-link" href="/app">Voltar ao início</Link>
       </header>
       <section className="admin-main">
