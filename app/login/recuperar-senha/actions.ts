@@ -5,11 +5,11 @@ import { createClient } from "@/lib/supabase/server";
 
 export async function requestPasswordRecovery(formData: FormData) {
   const email = String(formData.get("email") ?? "").trim().toLowerCase();
-  if (!email || email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+  if (!email || email.length > 254 || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) {
     redirect("/login/recuperar-senha?error=email");
   }
 
-  // In Preview, return to this exact deployment; never redirect to localhost.
+  // Return to the current deployment, not localhost or another environment.
   const deploymentHost = process.env.VERCEL_URL?.trim();
   const productionHost = process.env.VERCEL_PROJECT_PRODUCTION_URL?.trim();
   const configuredSite = process.env.NEXT_PUBLIC_SITE_URL?.trim();
@@ -18,9 +18,9 @@ export async function requestPasswordRecovery(formData: FormData) {
     : deploymentHost;
 
   const siteUrl = host
-    ? `https://${host.replace(/^https?:\/\//i, "")}`
-    : configuredSite && /^https:\/\//i.test(configuredSite)
-      ? configuredSite.replace(/\/$/, "")
+    ? `https://${host.replace(/^https?:\\/\\//i, "")}`
+    : configuredSite && /^https:\\/\\//i.test(configuredSite)
+      ? configuredSite.replace(/\\/$/, "")
       : process.env.NODE_ENV === "development"
         ? "http://localhost:3000"
         : null;
@@ -28,9 +28,14 @@ export async function requestPasswordRecovery(formData: FormData) {
   if (!siteUrl) redirect("/login/recuperar-senha?error=config");
 
   const supabase = await createClient();
-  await supabase.auth.resetPasswordForEmail(email, {
-    redirectTo: `${siteUrl}/auth/confirm?flow=recovery`,
+  const { error } = await supabase.auth.resetPasswordForEmail(email, {
+    // The Reset Password email template uses .RedirectTo + .TokenHash.
+    // The password page verifies the token only when the user submits the form,
+    // so Microsoft 365 Safe Links cannot consume it during link prefetching.
+    redirectTo: `${siteUrl}/auth/definir-senha?mode=recovery`,
   });
+
+  if (error) redirect("/login/recuperar-senha?error=envio");
 
   // Keep the response generic to prevent account enumeration.
   redirect("/login/recuperar-senha?sent=1");
