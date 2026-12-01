@@ -11,7 +11,17 @@ export async function GET(request: NextRequest) {
   const tokenHash = request.nextUrl.searchParams.get("token_hash");
   const type = request.nextUrl.searchParams.get("type") as EmailOtpType | null;
 
-  // PKCE callbacks use a one-time code; custom OTP templates may use token_hash.
+  // New recovery links carry a token hash. Forward it without redeeming it:
+  // email security scanners may follow GET redirects before the user does.
+  if (flow === "recovery" && type === "recovery" && tokenHash) {
+    const destination = new URL("/auth/definir-senha", request.url);
+    destination.searchParams.set("mode", "recovery");
+    destination.searchParams.set("token_hash", tokenHash);
+    destination.searchParams.set("type", "recovery");
+    return NextResponse.redirect(destination);
+  }
+
+  // Legacy PKCE callbacks remain supported for previously sent recovery emails.
   if (code) {
     const { error } = await supabase.auth.exchangeCodeForSession(code);
     if (error) {
