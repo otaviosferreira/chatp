@@ -47,3 +47,11 @@ Um requisito somente pode ser marcado como validado quando houver:
 6. aprovação do responsável pela validação.
 
 Não utilizar somente um build READY como prova de funcionalidade, segurança, acessibilidade ou teste de navegador.
+
+
+## 6.6 Identidade visual e temas
+
+- **CA-023 — Marca Kalunga:** Dado qualquer tela pública ou autenticada, quando o usuário visualizar o cabeçalho/área institucional, então a marca deve aparecer como **Kalunga**, com wordmark inclinado monocromático, sem a grafia antiga no texto visível da interface. **Evidência:** páginas de login, conversas, grupos, solicitações e administração atualizadas na branch; inspeção visual completa pendente.
+- **CA-024 — Alternância global:** Dado usuário em qualquer área da aplicação, quando acionar o controle de tema, então toda a interface deve alternar entre modo escuro e claro sem perder o estado da tela. **Evidência:** componente global e estilos por tokens implementados; teste de navegador pendente.
+- **CA-025 — Persistência da preferência:** Dado tema escolhido pelo usuário, quando recarregar a página ou navegar para outra área, então o tema escolhido deve continuar aplicado; se `localStorage` estiver indisponível, a alternância durante a sessão deve continuar funcionando. **Evidência:** persistência e fallback implementados no componente; teste em navegador real pendente.
+- **CA-026 — Acessibilidade dos temas:** Dado usuário que navega por teclado ou leitor de tela, quando alcançar o controle de tema, então deve receber nome acessível indicando o próximo modo e foco visível; textos, campos e mensagens devem manter contraste legível nos dois temas. **Evidência:** rótulo acessível e foco implementados; auditoria de contraste e leitor de tela pendente.
