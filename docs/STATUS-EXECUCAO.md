@@ -77,6 +77,6 @@ Nenhum merge, alteração de Production ou fechamento de Issues será feito sem 
 - Registros técnicos em `docs/` foram alinhados: Etapa 4, Etapa 5/SQA, Etapa 6/entrega, integração/release, testes manuais, status e README do scanner.
 - Regra vigente: somente PDF (.pdf / application/pdf) e JPEG (.jpg/.jpeg / image/jpeg), até 10 MiB. Formatos legados diferentes continuam armazenados, mas sem download permitido.
 - Supabase confirmou bucket privado, allowlist de dois MIME types, trigger, RPC e policy de leitura; os testes SQL estruturais de anexos e checklist de segurança passaram.
-- PR #74 permanece Draft/open e mergeable no momento da consulta; head atual: `b17dd51ae99510314552e8962c6926d79436f87a`.
+- PR #74 permanece Draft/open e mergeable no momento da consulta. Consulte a PR para obter o SHA mais recente da branch.
 - O check Vercel desse head está bloqueado por `api-deployments-free-per-day`/limite de deployments do plano, não por erro de compilação. O último Preview da interface que ficou READY é o commit `0341ac1`; o head mais recente não tem build/CI completo confirmado nesta atualização.
 - Continuam pendentes testes manuais com arquivos reais e duas contas, acesso negado a terceiro, scanner ClamAV implantado e operacional, EICAR no Render e aceite SQA independente.
