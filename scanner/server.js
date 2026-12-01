@@ -95,7 +95,6 @@ async function scanAttachment(attachmentId) {
       await execFileAsync("clamdscan", [
         "--config-file=/etc/clamav/clamd.conf",
         "--no-summary",
-        "--fdpass",
         filePath,
       ], { timeout: 120000, maxBuffer: 1024 * 1024 });
 
