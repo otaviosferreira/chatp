@@ -50,7 +50,7 @@ export default async function AccessRequestsPage({ searchParams }: { searchParam
     <main className="app-shell">
       <header className="app-header">
         <div>
-          <div className="brand-mark"><span className="brand-wordmark">Kalunga</span><span className="brand-product">ChatP</span></div>
+          <div className="brand-mark"><span className="brand-image-wordmark" role="img" aria-label="Kalunga" /><span className="brand-product">ChatP</span></div>
           <p className="admin-header-subtitle">Solicitações formais</p>
         </div>
         <Link className="secondary-link" href="/app/conversas">Voltar às conversas</Link>
