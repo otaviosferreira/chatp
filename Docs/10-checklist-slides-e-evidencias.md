@@ -108,7 +108,7 @@ Cuidados:
 Não afirmar que:
 - a aplicação já foi publicada em produção;
 - todas as Pull Requests já foram mescladas;
-- o scanner ClamAV está operacional e validou arquivos limpos/infectados, sem comprovar deploy, health check e integração ponta a ponta;
+- o serviço ClamAV está operacional e validou arquivos limpos/infectados, sem evidência de deploy, health check e integração ponta a ponta;
 - entrega SMTP/convites/recuperação por e-mail está totalmente validada;
 - testes em duas sessões independentes já passaram;
 - acessibilidade, carga ou teste de intrusão estão aprovados;
