@@ -1,13 +1,19 @@
 #!/bin/sh
 set -eu
 
-# Update signatures on boot. If this fails, clamdscan health checks fail and
-# the application will keep every file unavailable for download.
-su -s /bin/sh clamav -c 'freshclam --quiet' || true
+# Initial signature download is mandatory. A scanner without definitions
+# must not start or report healthy.
+su -s /bin/sh clamav -c 'freshclam --quiet'
+
 if [ ! -f /var/lib/clamav/main.cvd ] && [ ! -f /var/lib/clamav/main.cld ]; then
-  echo "ClamAV virus definitions are unavailable; refusing to start scanner" >&2
+  echo "ClamAV main definitions are unavailable; refusing to start scanner" >&2
   exit 1
 fi
+if [ ! -f /var/lib/clamav/daily.cvd ] && [ ! -f /var/lib/clamav/daily.cld ]; then
+  echo "ClamAV daily definitions are unavailable; refusing to start scanner" >&2
+  exit 1
+fi
+
 clamd --foreground --config-file=/etc/clamav/clamd.conf &
 CLAMD_PID=$!
 
@@ -26,6 +32,26 @@ until clamdscan --config-file=/etc/clamav/clamd.conf --ping 1 >/dev/null 2>&1; d
   sleep 2
 done
 
-node server.js &
+# Refresh signatures every six hours. Freshness is also checked for every
+# health request and scan; a failed refresh eventually makes the service
+# unhealthy and all downloads remain blocked.
+(
+  while true; do
+    sleep 21600
+    su -s /bin/sh clamav -c 'freshclam --quiet' || \
+      echo "ClamAV signature refresh failed; scanner will fail closed if stale" >&2
+  done
+) &
+FRESHCLAM_PID=$!
+
+terminate() {
+  kill "$FRESHCLAM_PID" 2>/dev/null || true
+  kill "$CLAMD_PID" 2>/dev/null || true
+  wait "$FRESHCLAM_PID" 2>/dev/null || true
+  wait "$CLAMD_PID" 2>/dev/null || true
+}
+trap terminate EXIT INT TERM
+
+runuser -u node --preserve-environment -- node /srv/chatp-scanner/server.js &
 NODE_PID=$!
 wait "$NODE_PID"
