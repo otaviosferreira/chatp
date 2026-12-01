@@ -14,6 +14,8 @@ if [ ! -f /var/lib/clamav/daily.cvd ] && [ ! -f /var/lib/clamav/daily.cld ]; the
   exit 1
 fi
 
+mkdir -p /run/clamav
+chown clamav:clamav /run/clamav
 clamd --foreground --config-file=/etc/clamav/clamd.conf &
 CLAMD_PID=$!
 
