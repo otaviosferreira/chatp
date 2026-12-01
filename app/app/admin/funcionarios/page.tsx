@@ -29,7 +29,6 @@ const messages: Record<string, string> = {
   secret: "A chave administrativa do Supabase ainda não está configurada na Vercel. A TI deve adicionar SUPABASE_SECRET_KEY como variável secreta do servidor.",
   "email-envio": "O Microsoft 365 não confirmou o envio. Um link individual foi preservado nesta tela para encaminhamento manual seguro.",
   "graph-config": "O envio pelo Microsoft 365 ainda não está configurado. Confira as variáveis MS365_* no ambiente Preview.",
-  "email-envio": "O cadastro foi realizado, mas o Microsoft 365 não confirmou o envio. Confira a configuração do Graph e tente reenviar as instruções.",
 
 };
 
