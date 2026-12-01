@@ -59,27 +59,20 @@ O modelo evolui por migrations versionadas em supabase/migrations. Consulte o hi
 
 ## 7.5 Documentos e Storage
 
-A migration 20261201190000_chatp_document_attachments.sql configura o bucket chat-attachments como privado, com limite de 10.485.760 bytes e allowlist de MIME:
+A migration `20261201131522_chatp_document_attachments.sql` criou o bucket privado `chat-attachments`. A migration `20261201172707_chatp_restrict_attachments_to_pdf_jpeg.sql` atualiza sua configuração para limite de 10.485.760 bytes e allowlist exata de dois MIME types:
 
-- application/pdf
-- application/msword
-- application/vnd.openxmlformats-officedocument.wordprocessingml.document
-- application/vnd.ms-excel
-- application/vnd.openxmlformats-officedocument.spreadsheetml.sheet
-- application/vnd.ms-powerpoint
-- application/vnd.openxmlformats-officedocument.presentationml.presentation
-- text/plain
-- text/csv
+- `application/pdf` — extensão `.pdf`;
+- `image/jpeg` — extensões `.jpg` e `.jpeg`.
 
-A RPC create_message_with_attachment valida participação, estado da conversa, extensão/MIME, limite de tamanho e caminho do objeto, e registra mensagem/metadados de forma atômica.
+DOC/DOCX, XLS/XLSX, PPT/PPTX, TXT, CSV e demais formatos são recusados. A RPC `create_message_with_attachment` e um trigger de banco validam o par extensão/MIME, participação, estado da conversa, limite e caminho do objeto, registrando mensagem/metadados de forma atômica. A política de leitura permite download somente para participantes ativos, com scan `clean` e formato PDF/JPEG aprovado. Anexos legados de outros formatos não são removidos automaticamente, mas o download fica bloqueado.
 
-**Limitação crítica:** o repositório contém um serviço ClamAV em scanner/server.js, um Dockerfile e um blueprint Render (render.yaml). O serviço exige SUPABASE_URL, SUPABASE_SECRET_KEY e SCANNER_API_TOKEN; a aplicação Next.js exige ANTIVIRUS_SCAN_URL e ANTIVIRUS_SCAN_TOKEN para chamá-lo. Não foi comprovado nesta revisão que o serviço esteja implantado/saudável nem que as variáveis estejam conectadas corretamente nos ambientes. A validação de extensão, MIME ou assinatura básica não é antivírus. Não declarar documentos como limpos nem liberar uso com documentos sensíveis/produção antes de testar health check, envio, resultado clean/infected e atualização de scan_status.
+**Limitação crítica:** o repositório contém um serviço ClamAV em `scanner/server.js`, um Dockerfile e um blueprint Render (`render.yaml`). O serviço exige `SUPABASE_URL`, `SUPABASE_SECRET_KEY` e `SCANNER_API_TOKEN`; a aplicação Next.js exige `ANTIVIRUS_SCAN_URL` e `ANTIVIRUS_SCAN_TOKEN` para chamá-lo. O código do scanner aceita somente pares de extensão/MIME PDF e JPEG e confere a assinatura básica. O serviço ainda não está implantado/saudável nem conectado por essas variáveis no Preview. A validação de tipo/assinatura não substitui antivírus: não declarar documentos como limpos nem usar arquivos corporativos sensíveis até testar health check, envio, resultados clean/infected e atualização de `scan_status`.
 
 ## 7.6 Validações registradas
 
 - Testes transacionais de criação de conversa direta, grupo, recibos e isolamento foram documentados como aprovados.
 - Regressão de segurança SQL foi documentada como aprovada, incluindo limite de grupo, último administrador, auditoria append-only e isolamento.
-- Verificação estrutural do Storage privado, policies, grants e Realtime de anexos foi documentada como aprovada.
+- Verificação estrutural do Storage privado, allowlist exata PDF/JPEG, trigger, RPC, policies, grants e Realtime de anexos foi executada e passou no Supabase de desenvolvimento.
 - GitHub Actions passou em instalação, npm audit, TypeScript, ESLint e build no commit 99764b3.
 - O build/Preview em um commit posterior não substitui a execução integral da CI no head exato que será apresentado.
 - Testes com duas sessões independentes de navegador, scanner, acessibilidade, carga e revisão de segurança independente permanecem pendentes.
