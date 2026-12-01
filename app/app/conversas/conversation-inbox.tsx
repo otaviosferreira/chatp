@@ -79,6 +79,7 @@ export function ConversationInbox({ conversations, isAdmin, query = "" }: { conv
             <summary aria-label="Mais opções">⋮</summary>
             <div className="wa-menu-popover">
               <a href="#acessibilidade">Acessibilidade</a>
+              <Link href="/app/solicitacoes">Solicitações formais</Link>
               {isAdmin && <Link href="/app/admin">Painel de TI</Link>}
             </div>
           </details>
