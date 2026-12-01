@@ -1,6 +1,6 @@
-# Documentação do ChatApp Calunga
+# Documentação do ChatApp Kalunga
 
-**Projeto:** ChatApp Calunga (ChatP)  
+**Projeto:** ChatApp Kalunga (ChatP)  
 **Repositório:** https://github.com/otaviosferreira/chatp  
 **Base de implementação documentada:** branch feat/etapa-4-comunicacao  
 **Atualização desta documentação:** 01/12/2026  
@@ -8,7 +8,7 @@
 
 ## Objetivo desta pasta
 
-Esta pasta reúne a documentação funcional e técnica do produto e o roteiro para preparar a apresentação e os slides da A3. Sua organização segue a estrutura de referência utilizada no KALUM_app, adaptada ao escopo e ao estado real do ChatApp Calunga.
+Esta pasta reúne a documentação funcional e técnica do produto e o roteiro para preparar a apresentação e os slides da A3. Sua organização segue a estrutura de referência utilizada no KALUM_app, adaptada ao escopo e ao estado real do ChatApp Kalunga.
 
 A pasta original **docs/** foi preservada. Ela continua contendo os registros técnicos detalhados de execução por etapa. Esta nova pasta **Docs/** reúne a visão consolidada do produto, requisitos, critérios de aceitação, rastreabilidade e critérios acadêmicos da apresentação.
 
