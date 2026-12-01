@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { AdminNavigation } from "../admin-navigation";
+import { isMicrosoftGraphConfigured } from "@/lib/email/microsoft-graph";
 
 export const dynamic = "force-dynamic";
 
@@ -24,6 +25,8 @@ export default async function AdminSettingsPage() {
   const siteConfigured = Boolean(process.env.NEXT_PUBLIC_SITE_URL);
   const supabaseHost = safeHost(process.env.NEXT_PUBLIC_SUPABASE_URL);
   const siteHost = safeHost(process.env.NEXT_PUBLIC_SITE_URL);
+  const graphConfigured = isMicrosoftGraphConfigured();
+  const antivirusConfigured = Boolean(process.env.ANTIVIRUS_SCAN_URL && process.env.ANTIVIRUS_SCAN_TOKEN);
 
   const settings = [
     ["Domínio corporativo autorizado", `@${domain}`],
@@ -32,9 +35,12 @@ export default async function AdminSettingsPage() {
     ["Projeto Supabase", supabaseHost],
     ["Chave administrativa server-only", secretConfigured ? "Configurada neste ambiente" : "Não configurada neste ambiente"],
     ["URL pública configurada", siteConfigured ? "Sim" : "Não"],
-    ["Envio automático de e-mail", "Desativado nesta demo; convites e recuperação usam links individuais encaminhados pela TI"],
+    ["Envio pelo Microsoft 365", graphConfigured ? "Credenciais Graph configuradas neste ambiente" : "Pendente: MS365_TENANT_ID, CLIENT_ID, CLIENT_SECRET e SENDER_EMAIL"],
+    ["Scanner antimalware", antivirusConfigured ? "Endpoint e token configurados; saúde do serviço deve ser validada" : "Pendente: ANTIVIRUS_SCAN_URL e ANTIVIRUS_SCAN_TOKEN"],
+    ["Armazenamento de documentos", "Bucket privado, máximo 10 MB; download permitido somente após scan_status=clean"],
     ["Proteção contra senhas vazadas", "Pendente no plano Free do Supabase"],
-    ["Anexos e Storage", "Bloqueados até scanner antimalware real; nenhum bucket público"],
+    ["Rate limits", "30 mensagens/minuto, 15 uploads/hora e 5 solicitações formais/dia por conta"],
+    ["Solicitações formais", "Fluxo de funcionário e fila administrativa habilitados; validade jurídica e prazo de notificação dependem de política aprovada"],
   ];
 
   return (
@@ -52,7 +58,7 @@ export default async function AdminSettingsPage() {
             {settings.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
           </dl>
           {preview && !secretConfigured && <p className="notice">A chave administrativa não está disponível neste Preview. Ações de convite/recuperação que dependem da API Admin devem ser testadas no Preview da etapa 3 ou após configurar a variável para esta branch.</p>}
-          <p className="admin-footnote">Esta página não altera variáveis. Faça mudanças de ambiente pelo painel seguro da Vercel e confirme as URLs permitidas no Supabase Auth.</p>
+          <p className="admin-footnote">Esta página não altera variáveis nem testa a saúde do scanner. Faça mudanças de ambiente pelo painel seguro da Vercel. Credenciais do Microsoft Graph e do serviço ClamAV são server-only e nunca devem receber prefixo NEXT_PUBLIC_. A permissão Graph Mail.Send exige consentimento administrativo e deve ser limitada à caixa postal remetente dedicada.</p>
         </section>
         <section className="admin-card settings-links">
           <h2>Painéis dos provedores</h2>
