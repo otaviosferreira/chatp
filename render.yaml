@@ -1,0 +1,18 @@
+services:
+  - type: web
+    name: chatp-antivirus
+    runtime: docker
+    plan: starter
+    dockerfilePath: ./scanner/Dockerfile
+    dockerContext: .
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: PORT
+        value: "10000"
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SECRET_KEY
+        sync: false
+      - key: SCANNER_API_TOKEN
+        generateValue: true
