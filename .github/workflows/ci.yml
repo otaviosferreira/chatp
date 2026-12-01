@@ -28,6 +28,8 @@ jobs:
           node --check scanner/server.js
           sh -n scanner/start.sh
           sh -n scanner/test-eicar.sh
+          bash -n scripts/backup-supabase.sh
+          node --check scripts/backup-storage.mjs
       - name: Build ClamAV scanner container
         run: docker build --pull -f scanner/Dockerfile -t chatp-clamav-scanner:test ./scanner
       - name: TypeScript
