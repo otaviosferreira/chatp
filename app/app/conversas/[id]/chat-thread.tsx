@@ -39,60 +39,46 @@ type Receipt = {
 const ATTACHMENT_BUCKET = "chat-attachments";
 const MAX_ATTACHMENT_SIZE = 10 * 1024 * 1024;
 
-const DOCUMENT_TYPES: Record<string, string> = {
+const ATTACHMENT_TYPES: Record<string, string> = {
   pdf: "application/pdf",
-  doc: "application/msword",
-  docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-  xls: "application/vnd.ms-excel",
-  xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-  ppt: "application/vnd.ms-powerpoint",
-  pptx: "application/vnd.openxmlformats-officedocument.presentationml.presentation",
-  txt: "text/plain",
-  csv: "text/csv",
+  jpg: "image/jpeg",
+  jpeg: "image/jpeg",
 };
+
+function isSupportedAttachment(attachment: Pick<Attachment, "extension" | "mime_type">) {
+  const extension = attachment.extension.toLowerCase();
+  const mimeType = attachment.mime_type.toLowerCase();
+  return (extension === "pdf" && mimeType === "application/pdf")
+    || ((extension === "jpg" || extension === "jpeg") && mimeType === "image/jpeg");
+}
 
 async function validateDocument(file: File): Promise<string | null> {
   if (file.size < 1 || file.size > MAX_ATTACHMENT_SIZE) {
-    return "O documento deve ter até 10 MB.";
+    return "O arquivo deve ter até 10 MB.";
   }
 
   const extension = file.name.split(".").pop()?.toLowerCase() ?? "";
-  const mimeType = DOCUMENT_TYPES[extension];
+  const mimeType = ATTACHMENT_TYPES[extension];
   if (!mimeType) {
-    return "Formato não permitido. Envie PDF, Word, Excel, PowerPoint, TXT ou CSV.";
+    return "Formato não permitido. Envie somente PDF ou JPEG (.jpg/.jpeg).";
   }
 
   const browserMime = file.type.toLowerCase();
   const browserMimeAllowed = !browserMime
     || browserMime === mimeType
-    || browserMime === "application/octet-stream"
-    || (extension === "csv" && browserMime === "application/vnd.ms-excel");
+    || browserMime === "application/octet-stream";
   if (!browserMimeAllowed) {
-    return "O tipo informado pelo navegador não corresponde à extensão do documento.";
+    return "O tipo informado pelo navegador não corresponde à extensão do arquivo.";
   }
 
   const header = new Uint8Array(await file.slice(0, 8).arrayBuffer());
-  const startsWith = (signature: number[]) => signature.every((byte, index) => header[index] === byte);
-  const isPdf = startsWith([0x25, 0x50, 0x44, 0x46, 0x2d]);
-  const isZip = startsWith([0x50, 0x4b, 0x03, 0x04]);
-  const isOle = startsWith([0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1]);
+  const isPdf = header[0] === 0x25 && header[1] === 0x50
+    && header[2] === 0x44 && header[3] === 0x46 && header[4] === 0x2d;
+  const isJpeg = header[0] === 0xff && header[1] === 0xd8 && header[2] === 0xff;
 
   if (extension === "pdf" && !isPdf) return "O arquivo não corresponde a um PDF válido.";
-  if (["docx", "xlsx", "pptx"].includes(extension) && !isZip) {
-    return "O arquivo Office não possui uma assinatura básica válida.";
-  }
-  if (["doc", "xls", "ppt"].includes(extension) && !isOle) {
-    return "O arquivo Office não possui uma assinatura básica válida.";
-  }
-  if (["txt", "csv"].includes(extension)) {
-    try {
-      const text = new TextDecoder("utf-8", { fatal: true }).decode(await file.arrayBuffer());
-      if (/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/.test(text)) {
-        return "O arquivo de texto contém dados binários.";
-      }
-    } catch {
-      return "O arquivo de texto precisa estar codificado em UTF-8.";
-    }
+  if ((extension === "jpg" || extension === "jpeg") && !isJpeg) {
+    return "O arquivo não corresponde a uma imagem JPEG válida.";
   }
 
   return null;
@@ -276,7 +262,7 @@ export function ChatThread({
     const form = event.currentTarget;
     const file = selectedFile;
     if (!bodyText.trim() && !file) {
-      setComposerError("Escreva uma mensagem ou selecione um documento.");
+      setComposerError("Escreva uma mensagem ou selecione um arquivo.");
       return;
     }
 
@@ -291,7 +277,7 @@ export function ChatThread({
         }
 
         const extension = file.name.split(".").pop()?.toLowerCase() ?? "";
-        const mimeType = DOCUMENT_TYPES[extension];
+        const mimeType = ATTACHMENT_TYPES[extension];
         const originalName = (file.name.split(/[\\/]/).pop() ?? "")
           .replace(/[\u0000-\u001f\u007f]/g, "_")
           .trim()
@@ -380,6 +366,10 @@ export function ChatThread({
   }
 
   async function downloadAttachment(attachment: Attachment) {
+    if (!isSupportedAttachment(attachment)) {
+      setDownloadError("Este anexo usa um formato não permitido. Somente PDF e JPEG podem ser baixados.");
+      return;
+    }
     if (attachment.scan_status !== "clean") {
       setDownloadError(attachment.scan_status === "infected"
         ? "Este documento foi bloqueado pelo scanner antimalware."
@@ -455,6 +445,7 @@ export function ChatThread({
                     <span>
                       <strong title={attachment.original_name}>{attachment.original_name}</strong>
                       <small>{attachment.extension.toUpperCase()} · {formatFileSize(attachment.size_bytes)} · {
+                        !isSupportedAttachment(attachment) ? "Formato não permitido" :
                         attachment.scan_status === "clean" ? "Verificado" :
                         attachment.scan_status === "infected" ? "Bloqueado" :
                         attachment.scan_status === "error" ? "Falha na verificação" :
@@ -463,7 +454,7 @@ export function ChatThread({
                     </span>
                   </div>
                   <div className="chat-attachment-actions">
-                    {attachment.scan_status !== "clean" && attachment.scan_status !== "infected" && (
+                    {isSupportedAttachment(attachment) && attachment.scan_status !== "clean" && attachment.scan_status !== "infected" && (
                       <button
                         className="chat-attachment-download"
                         type="button"
@@ -477,8 +468,8 @@ export function ChatThread({
                       className="chat-attachment-download"
                       type="button"
                       onClick={() => downloadAttachment(attachment)}
-                      disabled={downloadingId === attachment.id || attachment.scan_status !== "clean"}
-                      title={attachment.scan_status !== "clean" ? "Download liberado somente após verificação antimalware" : "Baixar documento"}
+                      disabled={downloadingId === attachment.id || !isSupportedAttachment(attachment) || attachment.scan_status !== "clean"}
+                      title={!isSupportedAttachment(attachment) ? "Somente PDF e JPEG são permitidos" : attachment.scan_status !== "clean" ? "Download liberado somente após verificação antimalware" : "Baixar arquivo"}
                     >
                       {downloadingId === attachment.id ? "Baixando..." : "Baixar"}
                     </button>
@@ -509,7 +500,7 @@ export function ChatThread({
         />
         <div className="message-composer-tools">
           <label className="chat-attachment-picker" htmlFor={`chat-attachment-${conversationId}`}>
-            <span aria-hidden="true">📎</span> Anexar documento
+            <span aria-hidden="true">📎</span> Anexar arquivo
           </label>
           <input
             ref={fileInput}
@@ -517,13 +508,13 @@ export function ChatThread({
             className="chat-attachment-input"
             type="file"
             name="attachment"
-            accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv"
+            accept=".pdf,.jpg,.jpeg,application/pdf,image/jpeg"
             onChange={(event) => {
               setSelectedFile(event.target.files?.[0] ?? null);
               setComposerError("");
             }}
           />
-          <span className="chat-attachment-hint">PDF, Word, Excel, PowerPoint, TXT ou CSV · até 10 MB</span>
+          <span className="chat-attachment-hint">PDF ou JPEG (.jpg/.jpeg) · até 10 MB</span>
           <button className="primary-button" type="submit" disabled={sending || (!bodyText.trim() && !selectedFile)}>
             {sending ? "Enviando..." : "Enviar"}
           </button>
