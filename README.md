@@ -1,6 +1,6 @@
-# ChatApp Calunga
+# ChatApp Kalunga
 
-Sistema web de comunicação corporativa interna da Calunga. O repositório é identificado como **ChatP**.
+Sistema web de comunicação corporativa interna da Kalunga. O repositório é identificado como **ChatP**.
 
 ## Estado do projeto
 
