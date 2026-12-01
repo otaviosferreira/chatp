@@ -24,20 +24,20 @@
 
 - CI completa do head `6370c80` passou em `npm audit`, sintaxe do scanner/EICAR, build Docker ClamAV, TypeScript, ESLint e Next build. Evidência: https://github.com/otaviosferreira/chatp/actions/runs/46688286171.
 
-- Histórico Supabase alinhado com `20261127060858` (hardening de grupos), `20261201131522` (anexos) e `20261201155649` (checklist geral); arquivos-fonte correspondentes estão na branch.
+- Histórico Supabase inclui `20261127060858` (hardening de grupos), `20261201131522` (anexos), `20261201155649` (checklist geral) e `20261201172707` (restrição PDF/JPEG); arquivos-fonte correspondentes estão na branch.
 - RLS estrutural: zero tabelas públicas sem RLS; tabela privada de rate limit com RLS e sem leitura direta por clientes.
-- Bucket `chat-attachments` privado, 10 MB, 9 MIME types. Download permitido somente quando `scan_status = 'clean'` e o usuário participa da conversa.
+- Bucket `chat-attachments` privado, 10 MiB, exatamente 2 MIME types (`application/pdf` e `image/jpeg`). Download permitido somente para participante ativo, com formato aprovado e `scan_status = 'clean'`.
 - Rate limit: 15 uploads/hora por funcionário; tabela privada protegida.
 - RPC de resumo da caixa de entrada é SECURITY INVOKER e retorna contagem integral de não lidas.
 - Papel `service_role` pode ler metadados de anexos e atualizar somente `scan_status`, `scanned_at`, `scan_engine`.
-- Quatro scripts SQL (Etapa 4, anexos, Etapa 5 e checklist estrutural Etapa 6) executados sem erro no Supabase de desenvolvimento; os cenários com usuários usam dados fictícios e rollback.
+- Quatro scripts SQL (Etapa 4, anexos, Etapa 5 e checklist estrutural Etapa 6) executados sem erro no Supabase de desenvolvimento; os testes estruturais de anexos/checklist confirmam allowlist PDF/JPEG, trigger, RPC, policy de leitura e limite. Os cenários com usuários usam dados fictícios e rollback.
 - CI anterior do commit `99764b3` passou audit, TypeScript, ESLint e build. A CI atual também foi ampliada para syntax check do scanner, script EICAR e build do container Docker; aguarda resultado final do head.
 - O scanner ClamAV está implementado no repositório, mas Render e env vars do Preview ainda não foram provisionados. Não declarar o scanner operacional.
 - Último Preview Vercel READY: https://chatp-8eczxarlp-otavioferreira-5984s-projects.vercel.app, commit `a28f23d` (inclui o código funcional; commits seguintes foram documentação/alinhamento das fontes). O novo build Vercel do commit `6370c80` foi bloqueado pela cota `build-rate-limit` do plano, não por erro de compilação.
 
 ## Bloqueios manuais e operacionais
 
-1. Executar `docs/ETAPA-6-TESTES-MANUAIS.md` com duas contas independentes: auth, chat, grupos, Realtime, recibos, pesquisa, anexos, admin, acessibilidade e smoke tests.
+1. Executar `docs/ETAPA-6-TESTES-MANUAIS.md` com duas contas independentes: auth, chat, grupos, Realtime, recibos, pesquisa, anexos PDF/JPEG, rejeição de formatos não permitidos, admin, acessibilidade e smoke tests.
 2. Implantar o Blueprint `render.yaml` no Render; o plano `1c-2g` corresponde a 1 CPU/2 GB e é pago. Inserir chave Supabase secreta somente no Render e deixar o Render gerar `SCANNER_API_TOKEN`.
 3. Cadastrar `ANTIVIRUS_SCAN_URL` e `ANTIVIRUS_SCAN_TOKEN` no Preview da Vercel (usar mesmo token do Render); testar `/health`, EICAR e fluxo real com duas contas.
 4. Configurar transporte corporativo Microsoft 365 para convite/recuperação; não foi integrado provedor de terceiros.
