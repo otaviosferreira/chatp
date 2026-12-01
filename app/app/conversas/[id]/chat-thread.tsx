@@ -23,6 +23,10 @@ type Attachment = {
   mime_type: string;
   size_bytes: number;
   created_at: string;
+  uploaded_by: string;
+  scan_status: "pending" | "clean" | "infected" | "error";
+  scanned_at: string | null;
+  scan_engine: string | null;
 };
 
 type Receipt = {
@@ -177,6 +181,15 @@ export function ChatThread({
       .on("postgres_changes", {
         event: "UPDATE",
         schema: "public",
+        table: "attachments",
+        filter: `conversation_id=eq.${conversationId}`,
+      }, (payload) => {
+        const updated = payload.new as Attachment;
+        setAttachments((current) => current.map((item) => item.id === updated.id ? updated : item));
+      })
+      .on("postgres_changes", {
+        event: "UPDATE",
+        schema: "public",
         table: "message_receipts",
       }, (payload) => {
         const receipt = payload.new as Receipt;
@@ -235,7 +248,7 @@ export function ChatThread({
       const olderIds = olderMessages.map((message) => message.id);
       if (olderIds.length) {
         const { data: olderAttachments } = await supabase.from("attachments")
-          .select("id,message_id,conversation_id,bucket_id,object_path,original_name,extension,mime_type,size_bytes,created_at")
+          .select("id,message_id,conversation_id,bucket_id,object_path,original_name,extension,mime_type,size_bytes,uploaded_by,scan_status,scanned_at,scan_engine,created_at")
           .in("message_id", olderIds);
         if (olderAttachments?.length) {
           setAttachments((current) => {
@@ -299,7 +312,7 @@ export function ChatThread({
           return;
         }
 
-        const { error: registerError } = await supabase.rpc("create_message_with_attachment", {
+        const { data: messageId, error: registerError } = await supabase.rpc("create_message_with_attachment", {
           p_conversation_id: conversationId,
           p_body: bodyText.trim(),
           p_object_path: objectPath,
@@ -309,10 +322,18 @@ export function ChatThread({
           p_size_bytes: file.size,
         });
 
-        if (registerError) {
+        if (registerError || typeof messageId !== "string") {
           await supabase.storage.from(ATTACHMENT_BUCKET).remove([objectPath]);
           setComposerError("O arquivo chegou ao armazenamento, mas não pôde ser vinculado à mensagem. Tente novamente.");
           return;
+        }
+
+        const { data: attachment } = await supabase.from("attachments")
+          .select("id,scan_status")
+          .eq("message_id", messageId)
+          .maybeSingle();
+        if (attachment?.id) {
+          await requestAttachmentScan(attachment.id);
         }
       } else {
         const result = await sendMessage(new FormData(form));
@@ -333,7 +354,38 @@ export function ChatThread({
     }
   }
 
+  async function requestAttachmentScan(attachmentId: string) {
+    setDownloadError("");
+    try {
+      const response = await fetch(`/api/attachments/${attachmentId}/scan`, {
+        method: "POST",
+        cache: "no-store",
+      });
+      const result = await response.json().catch(() => ({})) as { status?: Attachment["scan_status"]; error?: string };
+      if (result.status) {
+        setAttachments((current) => current.map((item) =>
+          item.id === attachmentId ? { ...item, scan_status: result.status! } : item
+        ));
+      }
+      if (!response.ok) {
+        setDownloadError(response.status === 503
+          ? "O scanner antimalware ainda não está configurado ou está indisponível. O documento permanece bloqueado para download."
+          : result.error === "attachment_blocked"
+            ? "O scanner identificou conteúdo suspeito. O documento foi bloqueado."
+            : "Não foi possível verificar o documento. O download continuará bloqueado.");
+      }
+    } catch {
+      setDownloadError("Não foi possível contactar o scanner antimalware. O documento permanece bloqueado.");
+    }
+  }
+
   async function downloadAttachment(attachment: Attachment) {
+    if (attachment.scan_status !== "clean") {
+      setDownloadError(attachment.scan_status === "infected"
+        ? "Este documento foi bloqueado pelo scanner antimalware."
+        : "Este documento ainda não foi aprovado pelo scanner antimalware.");
+      return;
+    }
     setDownloadingId(attachment.id);
     setDownloadError("");
     try {
@@ -397,22 +449,40 @@ export function ChatThread({
               {!own && <strong className="message-sender">{message.sender_name}</strong>}
               {message.body && <p>{message.body}</p>}
               {messageAttachments.map((attachment) => (
-                <div className="chat-attachment-card" key={attachment.id}>
+                <div className={`chat-attachment-card scan-${attachment.scan_status}`} key={attachment.id}>
                   <div className="chat-attachment-details">
                     <span className="chat-attachment-icon" aria-hidden="true">📄</span>
                     <span>
                       <strong title={attachment.original_name}>{attachment.original_name}</strong>
-                      <small>{attachment.extension.toUpperCase()} · {formatFileSize(attachment.size_bytes)}</small>
+                      <small>{attachment.extension.toUpperCase()} · {formatFileSize(attachment.size_bytes)} · {
+                        attachment.scan_status === "clean" ? "Verificado" :
+                        attachment.scan_status === "infected" ? "Bloqueado" :
+                        attachment.scan_status === "error" ? "Falha na verificação" :
+                        "Aguardando verificação"
+                      }</small>
                     </span>
                   </div>
-                  <button
-                    className="chat-attachment-download"
-                    type="button"
-                    onClick={() => downloadAttachment(attachment)}
-                    disabled={downloadingId === attachment.id}
-                  >
-                    {downloadingId === attachment.id ? "Baixando..." : "Baixar"}
-                  </button>
+                  <div className="chat-attachment-actions">
+                    {attachment.scan_status !== "clean" && attachment.scan_status !== "infected" && (
+                      <button
+                        className="chat-attachment-download"
+                        type="button"
+                        onClick={() => requestAttachmentScan(attachment.id)}
+                        disabled={downloadingId === attachment.id}
+                      >
+                        Verificar
+                      </button>
+                    )}
+                    <button
+                      className="chat-attachment-download"
+                      type="button"
+                      onClick={() => downloadAttachment(attachment)}
+                      disabled={downloadingId === attachment.id || attachment.scan_status !== "clean"}
+                      title={attachment.scan_status !== "clean" ? "Download liberado somente após verificação antimalware" : "Baixar documento"}
+                    >
+                      {downloadingId === attachment.id ? "Baixando..." : "Baixar"}
+                    </button>
+                  </div>
                 </div>
               ))}
               <footer>
