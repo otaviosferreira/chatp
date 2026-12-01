@@ -1,29 +1,37 @@
 # Etapa 6 — Integração e entrega
 
-**Projeto:** ChatP — Comunicação Corporativa Privada da Calunga
+**Projeto:** ChatP — Comunicação Corporativa Privada da Calunga  
+**Atualizado:** 01/12/2026
 
-## Checklist de entrega
+## Checklist de implementação e aceite
 
-- [ ] PR da Etapa 1 revisada e aprovada.
-- [ ] PR da Etapa 2 revisada e aprovada.
-- [ ] PR da Etapa 3 revisada e aprovada.
-- [ ] PR da Etapa 4 revisada e aprovada.
-- [ ] SQA da Etapa 5 aprovada com evidências.
-- [ ] Todas as 70 Issues conferidas por responsabilidade; fechar somente tarefas comprovadamente entregues.
-- [ ] Validar login, logout, recuperação e primeiro acesso.
-- [ ] Validar conversa direta, grupo, busca, persistência, Realtime e recibos com duas sessões independentes.
-- [ ] Validar isolamento RLS para funcionário não participante, usuário desativado e anon.
-- [ ] Validar auditoria, filtros, paginação e proteção append-only.
-- [ ] Resolver ou aceitar formalmente os alertas do Security Advisor.
-- [ ] Definir política de retenção, backups, região, acesso administrativo e processo de notificação com TI/jurídico.
-- [ ] Implementar scanner antimalware real antes de liberar anexos.
-- [ ] Revisar variáveis de ambiente de Production sem expor valores secretos.
+- [x] Conferir o estado das 70 Issues abertas por responsabilidade. Nenhuma foi fechada sem evidência de aceite.
+- [x] Pesquisa de funcionários, grupos e mensagens com debounce, full-text em português, destaque e paginação por categoria.
+- [x] Caixa de entrada com contagem integral de não lidas via RPC; filtros Tudo/Não lidas/Favoritas e Realtime.
+- [x] Upload em Storage privado, allowlist, limite 10 MB, rate limit por funcionário e download apenas após scan limpo.
+- [x] Código do scanner ClamAV, health check, controle de idade de assinaturas, fail-closed, limite de concorrência, container sem root e teste EICAR.
+- [x] RLS estrutural, grants do scanner reduzidos a colunas de scan e migrations alinhadas ao histórico Supabase.
+- [x] Scripts SQL estruturais/regressões das Etapas 4, anexos, 5 e checklist 6 executados sem erro no Supabase de desenvolvimento.
+- [x] Roteiro de testes manuais para duas contas, autenticação, chat, anexos, admin, acessibilidade e smoke tests.
+- [x] Minuta de operação/retenção/backup/LGPD criada; script de backup criptografado com age adicionado.
+- [ ] PRs #71, #72, #73 e #74 revisadas e aprovadas por responsáveis.
+- [ ] PR #75 reconciliada com #72/#74 (está mergeable=false).
+- [ ] SQA independente aprovada com evidências.
+- [ ] Testar login/logout, recuperação e primeiro acesso no navegador.
+- [ ] Testar conversa direta/grupo, persistência, Realtime e recibos com duas sessões.
+- [ ] Testar isolamento de não participante, usuário desativado e anon no navegador.
+- [ ] Testar filtros, paginação e append-only da auditoria na UI.
+- [ ] Implantar o Blueprint ClamAV no Render, cadastrar segredo Supabase e token, e apontar as env vars do Preview.
+- [ ] Executar teste EICAR no scanner implantado e testes reais de upload/download com duas contas.
+- [ ] Executar testes de acessibilidade, responsividade, carga e pentest independente.
+- [ ] Configurar SMTP/integração Microsoft 365 e validar convite/recuperação ponta a ponta.
+- [ ] TI/Jurídico aprovarem retenção, backup/restore, região/transferência internacional, acesso e notificações.
+- [ ] Resolver ou aceitar formalmente alertas do Security Advisor, inclusive proteção contra senhas vazadas desativada no plano Free.
+- [ ] Executar backup real, cópia de Storage e restore test em projeto isolado.
+- [ ] Revisar variáveis de Production sem exibir segredos.
 - [ ] Executar smoke tests no Preview final.
 - [ ] Aprovação explícita do responsável antes de merge e publicação em Production.
 
-## Situação desta execução
+## Situação de release
 
-- PRs permanecem Draft e abertas; nenhuma foi mesclada.
-- Nenhum deploy em Production foi solicitado ou executado.
-- O ambiente de desenvolvimento usa dados fictícios nos testes.
-- A demo pode continuar evoluindo no Preview, mas não deve ser declarada pronta para produção enquanto os itens acima permanecerem pendentes.
+PRs #71–#75 permanecem abertas/Draft; PR #75 precisa reconciliação. Nenhuma PR foi mesclada e nenhum deploy Production foi feito. Anexos permanecem bloqueados para download até a verificação ClamAV resultar em `clean`. A implementação em código e as verificações SQL não substituem testes de navegador, aceite SQA ou aprovações de TI/Jurídico.
