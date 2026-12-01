@@ -9,13 +9,15 @@ export async function requestPasswordRecovery(formData: FormData) {
     redirect("/login/recuperar-senha?error=email");
   }
 
-  // Return to the current deployment, not localhost or another environment.
+  // Prefer Vercel's stable branch URL for Preview so Auth allow-list entries
+  // do not have to be changed after every deployment.
   const deploymentHost = process.env.VERCEL_URL?.trim();
+  const branchHost = process.env.VERCEL_BRANCH_URL?.trim();
   const productionHost = process.env.VERCEL_PROJECT_PRODUCTION_URL?.trim();
   const configuredSite = process.env.NEXT_PUBLIC_SITE_URL?.trim();
   const host = process.env.VERCEL_ENV === "production"
     ? productionHost || deploymentHost
-    : deploymentHost;
+    : branchHost || deploymentHost;
 
   const siteUrl = host
     ? "https://" + host.replace(/^https?:\/\//i, "")
