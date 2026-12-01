@@ -9,7 +9,7 @@ export default async function LoginPage({
   return (
     <main className="auth-shell">
       <section className="auth-brand" aria-label="ChatP Kalunga">
-        <div className="brand-mark">Kalunga</div>
+        <div className="brand-mark"><span className="brand-image-wordmark brand-image-wordmark-large" role="img" aria-label="Kalunga" /></div>
         <div className="brand-copy">
           <h1>Conexão segura. Comunicação interna.</h1>
           <p>Um espaço privado para aproximar equipes, compartilhar informações e manter a comunicação da Kalunga organizada.</p>
