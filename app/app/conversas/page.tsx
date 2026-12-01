@@ -187,7 +187,7 @@ export default async function ConversationsPage({ searchParams }: { searchParams
   return (
     <main id="fechar-paineis" className="app-shell chat-app-shell">
       <header className="app-header wa-app-header">
-        <div className="brand-mark"><span className="brand-wordmark">Kalunga</span><span className="brand-product">ChatP</span></div>
+        <div className="brand-mark"><span className="brand-image-wordmark" role="img" aria-label="Kalunga" /><span className="brand-product">ChatP</span></div>
         <div className="wa-account-actions">
           <form action={signOut}><button className="secondary-button" type="submit">Sair</button></form>
         </div>
