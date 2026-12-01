@@ -149,8 +149,8 @@ Manter o destino configurado por `resetPasswordForEmail` (Preview: `/auth/confir
 
 ### Resultado técnico da correção — 01/12/2026
 
-- Commit candidato: `e25bcb86d13e180ce991324be33dcc449ea41624`.
-- Vercel Preview: `READY` — https://chatp-5iytdlkic-otavioferreira-5984s-projects.vercel.app
+- Commit validado: `95002f64d80fae083b6902019ae8bbae72156d5b`.
+- Vercel Preview: `READY` — https://chatp-fyrpy7sgs-otavioferreira-5984s-projects.vercel.app
 - Check Vercel do commit no GitHub: `success`; lint, compilação Next.js e TypeScript concluídos.
 - O teste real de e-mail/redefinição em outro dispositivo permanece pendente até a atualização do template Reset Password no Dashboard do Supabase e a emissão de um link novo.
 
