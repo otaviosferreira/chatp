@@ -3,7 +3,7 @@
 **Projeto:** ChatP  
 **Branch de validação:** feat/etapa-4-comunicacao  
 **Ambiente:** Supabase de desenvolvimento + Vercel Preview  
-**Atualização:** 27/11/2026  
+**Atualização:** 01/12/2026  
 **Dados:** identidades fictícias @example.invalid; transações de teste revertidas.
 
 ## Correções aplicadas
@@ -12,6 +12,9 @@
 - Políticas de leitura de messages e attachments agora exigem participação ativa na conversa. O perfil de TI mantém acesso às áreas administrativas e aos eventos de auditoria permitidos, mas não recebe acesso transversal ao conteúdo das mensagens ou aos metadados dos anexos.
 - RPC add_conversation_member agora bloqueia o 51º participante e usa bloqueio da linha da conversa (FOR UPDATE) para serializar inclusões concorrentes.
 - Grants da RPC de inclusão foram reafirmados: sem execução por PUBLIC/anon, execução apenas por authenticated.
+- Migration `20261201190000_chatp_document_attachments.sql` aplicada: bucket de anexos privado, 10 MB, allowlist de formatos e políticas Storage de participante ativo.
+- RPC `create_message_with_attachment` configurada como `SECURITY INVOKER`; execução concedida a `authenticated`, negada a `anon` e `PUBLIC`; tabela `attachments` adicionada à publicação Realtime.
+- Envio valida extensão, MIME, limite e assinatura básica no servidor; download usa JWT do usuário e RLS do Storage, sem URL pública.
 
 ## Verificações executadas
 
@@ -25,7 +28,7 @@
 
 - **Proteção contra senhas vazadas:** continua desativada no Supabase Free e permanece como risco pendente. Não foi marcada como resolvida.
 - **RPCs SECURITY DEFINER:** oito avisos no Advisor; exceção revisada e documentada, com search_path vazio e EXECUTE negado a anon.
-- **Anexos:** não há bucket Storage configurado nem scanner antimalware real. Upload/download continuam bloqueados; nenhum arquivo é considerado verificado.
+- **Anexos:** bucket Storage privado e upload/download autenticados estão implementados no Preview, com validação básica de formato/assinatura e 10 MB. O scanner antimalware real ainda não foi integrado; nenhum arquivo é considerado verificado e uso com documentos sensíveis/produção continua bloqueado.
 - **Autenticação por e-mail:** recuperação e convite ponta a ponta dependem de SMTP/Microsoft 365 configurado; não foram validados nesta execução.
 - Não foi executado teste de intrusão externo nem teste de carga com volume representativo.
 
@@ -54,3 +57,15 @@
 - Testes visuais, Realtime em duas sessões, acessibilidade, carga, testes de intrusão e fluxos de e-mail continuam pendentes.
 
 **Status permanece:** Etapa 5 parcialmente validada; não liberar aceite final.
+
+
+## Atualização de anexos — 01/12/2026
+
+- Supabase `chat-attachments` confirmado como privado (`public=false`), limite de 10.485.760 bytes e allowlist de 9 MIME types.
+- Três policies Storage confirmadas em `storage.objects`: INSERT/SELECT/DELETE somente para `authenticated`, com participação ativa; SELECT exige metadado em `public.attachments`.
+- RLS de `public.attachments` permanece habilitada. Publicação `supabase_realtime` inclui a tabela `attachments`.
+- RPC `create_message_with_attachment` verificada como `SECURITY INVOKER`; `authenticated` pode executar; `anon` e `PUBLIC` não podem.
+- Teste estrutural `etapa_4_attachments_checks.sql` foi executado após a migration e passou.
+- **Pendências:** teste real de envio/download com duas contas autenticadas em navegadores distintos, teste negativo de não participante, scanner antimalware e revisão independente. A checagem de assinatura não detecta malware e não equivale a antivírus.
+
+**Status:** função de anexar documentos habilitada no ambiente Preview; liberação segura para documentos corporativos sensíveis e produção ainda depende do scanner e dos testes ponta a ponta.
