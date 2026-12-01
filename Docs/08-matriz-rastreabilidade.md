@@ -36,7 +36,7 @@ A matriz conecta requisitos funcionais, casos de uso, critérios de aceitação 
 - RN-001 a RN-005 controlam elegibilidade, estado e papéis.
 - RN-006 a RN-012 controlam conversas, grupos e participação.
 - RN-013 a RN-018 controlam mensagens, recibos, busca e notificações.
-- RN-019 a RN-023 controlam documentos e Storage.
+- RN-019 a RN-023 controlam documentos e Storage; RN-021 define exclusivamente PDF/JPEG, com MIME e extensão correspondentes.
 - RN-024 a RN-028 controlam auditoria e solicitações formais.
 
 ## Como usar a matriz nos slides
