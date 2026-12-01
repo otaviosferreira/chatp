@@ -153,3 +153,6 @@ Manter o destino configurado por `resetPasswordForEmail`; a URL de retorno deve 
 - Vercel Preview: `READY` — https://chatp-5iytdlkic-otavioferreira-5984s-projects.vercel.app
 - Check Vercel do commit no GitHub: `success`; lint, compilação Next.js e TypeScript concluídos.
 - O teste real de e-mail/redefinição em outro dispositivo permanece pendente até a atualização do template Reset Password no Dashboard do Supabase e a emissão de um link novo.
+
+
+- Em Preview, o link de recuperação usa agora `VERCEL_BRANCH_URL` (URL estável da branch), com fallback para `VERCEL_URL`. Autorizar em Supabase Redirect URLs o endereço de branch `https://chatp-git-feat-etapa-4-com-a6c687-otavioferreira-5984s-projects.vercel.app/auth/definir-senha`; em Production, autorizar também o domínio final de produção com o mesmo caminho.
