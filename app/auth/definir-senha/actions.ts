@@ -8,11 +8,13 @@ export async function setInitialPassword(formData: FormData) {
   const password = String(formData.get("password") ?? "");
   const confirmation = String(formData.get("confirmation") ?? "");
   const tokenHash = String(formData.get("token_hash") ?? "").trim();
+  const tokenType = String(formData.get("token_type") ?? "recovery").trim();
 
   // Validate all user input before consuming the one-time recovery token.
   if (password.length < 8 || password.length > 72 || password !== confirmation) {
+    const actionMode = tokenType === "invite" ? "invite" : "recovery";
     const retryUrl = tokenHash
-      ? `/auth/definir-senha?mode=recovery&type=recovery&token_hash=${encodeURIComponent(tokenHash)}&error=senha`
+      ? `/auth/definir-senha?mode=${actionMode}&type=${actionMode}&token_hash=${encodeURIComponent(tokenHash)}&error=senha`
       : "/auth/definir-senha?error=senha";
     redirect(retryUrl);
   }
@@ -20,17 +22,19 @@ export async function setInitialPassword(formData: FormData) {
   const supabase = await createClient();
 
   if (tokenHash) {
-    if (tokenHash.length < 10 || tokenHash.length > 512) {
-      redirect("/login/recuperar-senha?error=link-invalido");
+    if (tokenHash.length < 10 || tokenHash.length > 512 || !["invite", "recovery"].includes(tokenType)) {
+      redirect(tokenType === "invite" ? "/login?error=convite-invalido" : "/login/recuperar-senha?error=link-invalido");
     }
 
     // Redeem only after explicit form submission, not when email security scanners
     // prefetch the GET URL.
     const { error: verifyError } = await supabase.auth.verifyOtp({
-      type: "recovery",
+      type: tokenType as "invite" | "recovery",
       token_hash: tokenHash,
     });
-    if (verifyError) redirect("/login/recuperar-senha?error=link-expirado");
+    if (verifyError) redirect(tokenType === "invite"
+      ? "/login?error=convite-expirado"
+      : "/login/recuperar-senha?error=link-expirado");
   }
 
   const { data: { user }, error: userError } = await supabase.auth.getUser();
@@ -42,7 +46,7 @@ export async function setInitialPassword(formData: FormData) {
   const { error: updateError } = await supabase.auth.updateUser({ password });
   if (updateError) {
     redirect(tokenHash
-      ? "/auth/definir-senha?mode=recovery&error=atualizacao"
+      ? `/auth/definir-senha?mode=${tokenType === "invite" ? "invite" : "recovery"}&error=atualizacao`
       : "/auth/definir-senha?error=atualizacao");
   }
 
