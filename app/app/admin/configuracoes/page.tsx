@@ -46,7 +46,7 @@ export default async function AdminSettingsPage() {
   return (
     <main className="app-shell">
       <header className="app-header">
-        <div><div className="brand-mark"><span className="brand-wordmark">Kalunga</span><span className="brand-product">ChatP</span></div><p className="admin-header-subtitle">Painel de TI</p></div>
+        <div><div className="brand-mark"><span className="brand-image-wordmark" role="img" aria-label="Kalunga" /><span className="brand-product">ChatP</span></div><p className="admin-header-subtitle">Painel de TI</p></div>
         <Link className="secondary-link" href="/app">Voltar ao início</Link>
       </header>
       <section className="admin-main">
