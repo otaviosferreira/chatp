@@ -1,76 +1,64 @@
 # Etapa 6 — Integração, aceite e preparação de release
 
-**Atualizado em:** 30/11/2026  
+**Atualizado em:** 01/12/2026  
 **Repositório:** `otaviosferreira/chatp`  
 **Branch de integração em validação:** `feat/etapa-4-comunicacao`  
-**Head observado:** `65fa2f44b625cb2560e40f2c9f2344b11dcadca3`  
-**Ambiente de banco:** Supabase `chatapp-dev` (projeto `xspfkbqfjgklqplkevfx`)  
-**Ambiente de aplicação:** Vercel Preview do projeto `chatp`
+**Supabase:** `chatapp-dev` (`xspfkbqfjgklqplkevfx`)  
+**Vercel:** projeto `chatp`
 
 ## Situação
 
-**Etapa 6 iniciada como preparação. Release não autorizado e não executado.**
+**Etapa 6 em preparação. Release não autorizado e não executado.** PRs #71–#75 continuam abertas/Draft. #71, #72, #73 e #74 aparecem mergeable=true; #75 permanece mergeable=false e requer reconciliação. Nenhum merge ou deployment Production foi executado.
 
-A PR #74 permanece Draft e aberta, sem merge. As PRs #71, #72, #73 e #75 também permanecem abertas e Draft. Nenhum deployment Production foi criado ou promovido nesta execução.
-
-## Estado integrado observado
+## Estado das PRs
 
 | PR | Escopo | Estado observado |
 |---|---|---|
-| [#71](https://github.com/otaviosferreira/chatp/pull/71) | Etapa 2 — autenticação | Draft, aberta, base `main` |
-| [#72](https://github.com/otaviosferreira/chatp/pull/72) | Etapa 3 — administração | Draft, aberta, baseada na branch da Etapa 2 |
-| [#73](https://github.com/otaviosferreira/chatp/pull/73) | Etapa 1 — hardening e verificações | Draft, aberta, base `main` |
-| [#74](https://github.com/otaviosferreira/chatp/pull/74) | Etapa 4 — comunicação e refinamentos | Draft, aberta, baseada na branch da Etapa 3 |
-| [#75](https://github.com/otaviosferreira/chatp/pull/75) | Primeiro acesso com senha temporária | Draft, aberta; GitHub reporta `mergeable=false` |
+| [#71](https://github.com/otaviosferreira/chatp/pull/71) | Etapa 2 — autenticação | Draft/open, mergeable=true, base `main` |
+| [#72](https://github.com/otaviosferreira/chatp/pull/72) | Etapa 3 — administração | Draft/open, mergeable=true, base Etapa 2 |
+| [#73](https://github.com/otaviosferreira/chatp/pull/73) | Etapa 1 — hardening | Draft/open, mergeable=true, base `main` |
+| [#74](https://github.com/otaviosferreira/chatp/pull/74) | Etapa 4 — comunicação e refinamentos | Draft/open, mergeable=true, branch ativa de integração |
+| [#75](https://github.com/otaviosferreira/chatp/pull/75) | Primeiro acesso com senha temporária | Draft/open, mergeable=false; reconciliar com #72/#74 |
 
-A PR #75 precisa de reconciliação explícita com as alterações já incorporadas à branch da PR #74. Não mesclar as duas sequências sem comparar os patches e os fluxos de primeiro acesso.
+## Evidências técnicas
 
-## Evidências técnicas existentes
+- Histórico Supabase alinhado com `20261127060858` (hardening de grupos), `20261201131522` (anexos) e `20261201155649` (checklist geral); arquivos-fonte correspondentes estão na branch.
+- RLS estrutural: zero tabelas públicas sem RLS; tabela privada de rate limit com RLS e sem leitura direta por clientes.
+- Bucket `chat-attachments` privado, 10 MB, 9 MIME types. Download permitido somente quando `scan_status = 'clean'` e o usuário participa da conversa.
+- Rate limit: 15 uploads/hora por funcionário; tabela privada protegida.
+- RPC de resumo da caixa de entrada é SECURITY INVOKER e retorna contagem integral de não lidas.
+- Papel `service_role` pode ler metadados de anexos e atualizar somente `scan_status`, `scanned_at`, `scan_engine`.
+- Quatro scripts SQL (Etapa 4, anexos, Etapa 5 e checklist estrutural Etapa 6) executados sem erro no Supabase de desenvolvimento; os cenários com usuários usam dados fictícios e rollback.
+- CI anterior do commit `99764b3` passou audit, TypeScript, ESLint e build. A CI atual também foi ampliada para syntax check do scanner, script EICAR e build do container Docker; aguarda resultado final do head.
+- O scanner ClamAV está implementado no repositório, mas Render e env vars do Preview ainda não foram provisionados. Não declarar o scanner operacional.
 
-- O Supabase está em estado `ACTIVE_HEALTHY`, PostgreSQL 17.12.
-- O histórico do banco contém sete migrations do produto, incluindo `20261127060858_etapa_5_hardening_rls_grupos`.
-- A regressão SQL da Etapa 5 está documentada como aprovada com identidades fictícias e `ROLLBACK`.
-- Consulta estrutural somente leitura em 30/11: zero tabelas públicas sem RLS; quatro políticas em `messages`/ `attachments`; zero contas fictícias `stage5-*@example.invalid` residuais; zero funções `SECURITY DEFINER` executáveis por `anon`; zero buckets públicos.
-- GitHub Actions do commit `99764b3f79100ccfe183c55533139cf539ef620c`: job `validate` concluído com sucesso em todos os passos — instalação, `npm audit --audit-level=high`, TypeScript, ESLint e build.
-- O Preview mais recente observado para o head `65fa2f4` está `READY`: [abrir Preview](https://chatp-m5drb85e0-otavioferreira-5984s-projects.vercel.app). O build do Vercel executou ESLint e `next build`. Isso não prova os testes de navegador nem repete a auditoria e o typecheck da execução anterior.
+## Bloqueios manuais e operacionais
 
-## Bloqueios para encerrar a Etapa 5
+1. Executar `docs/ETAPA-6-TESTES-MANUAIS.md` com duas contas independentes: auth, chat, grupos, Realtime, recibos, pesquisa, anexos, admin, acessibilidade e smoke tests.
+2. Implantar o Blueprint `render.yaml` no Render; o plano `1c-2g` corresponde a 1 CPU/2 GB e é pago. Inserir chave Supabase secreta somente no Render e deixar o Render gerar `SCANNER_API_TOKEN`.
+3. Cadastrar `ANTIVIRUS_SCAN_URL` e `ANTIVIRUS_SCAN_TOKEN` no Preview da Vercel (usar mesmo token do Render); testar `/health`, EICAR e fluxo real com duas contas.
+4. Configurar transporte corporativo Microsoft 365 para convite/recuperação; não foi integrado provedor de terceiros.
+5. TI/Jurídico aprovar retenção, transferência internacional (Supabase em Ohio), MFA, acesso administrativo e notificações.
+6. Executar backup PostgreSQL criptografado com script `scripts/backup-supabase.sh`, exportar objetos Storage separadamente e testar restore em projeto isolado. Nada disso foi executado; exige URL de banco e chave age do operador.
+7. SQA independente executar pentest, carga, acessibilidade e revisar avisos Security Advisor, incluindo proteção contra senhas vazadas desativada no plano Free.
 
-1. Realtime e persistência entre duas sessões independentes, incluindo reload e reconexão.
-2. Regressão dos fluxos de autenticação, logout, sessão expirada, primeiro acesso e recuperação.
-3. Validação visual de conversas, grupos, botões X, retorno à lista, painel de TI e auditoria em desktop/tablet/celular.
-4. Acessibilidade por teclado, foco, contraste e leitor de tela.
-5. Testes de carga com dados sintéticos representativos, medição de latência e inspeção de consultas.
-6. Revisão independente de segurança/teste de intrusão.
-7. SMTP/Microsoft 365 para comprovar convites e recuperação por e-mail.
-8. Storage privado e scanner antimalware real antes de habilitar upload/download.
+## Sequência de integração
 
-## Alertas de segurança e operação ainda abertos
+1. Revisar/aprovar #71 e #73; reconciliar migrations e CI.
+2. Integrar #72 sobre a autenticação consolidada.
+3. Reconciliar #75 com #72/#74 sem reverter correções de primeiro acesso.
+4. Atualizar #74 sobre a base consolidada; resolver conflitos e executar CI/migrations/regressões.
+5. Executar testes manuais/E2E, acessibilidade, desempenho e revisão de segurança; anexar evidências às Issues.
+6. Fazer aceite funcional e de segurança; revisar env vars, domínio, callbacks Auth, backup e rollback.
+7. Somente após autorização explícita, preparar e promover Production.
 
-- O Supabase Security Advisor continua apontando a proteção contra senhas vazadas desativada no plano Free.
-- O Advisor aponta oito RPCs `SECURITY DEFINER` executáveis por `authenticated`. Elas foram revisadas, usam `search_path = ''` e não são executáveis por `anon`; a exceção continua registrada para aprovação formal, não considerada resolvida pelo Advisor.
-- O Advisor de performance lista quatro índices não utilizados em desenvolvimento. Não remover sem tráfego representativo e comparação de planos.
-- O Preview da Etapa 4 ainda precisa da configuração correta de `SUPABASE_SECRET_KEY` para operações administrativas que usam a Admin API; não copiar segredos para commits ou mensagens.
-- Senha temporária compartilhada/fraca do fluxo da PR #75 é exclusivamente de demonstração e não pode ser usada em produção.
+## Critérios de saída
 
-## Sequência obrigatória de integração
-
-1. Revisar e aprovar separadamente as alterações das PRs #71 e #73, ambas destinadas a `main`; reconciliar migrations e CI antes de integrar.
-2. Integrar a Etapa 3 (#72) somente após a base de autenticação (#71) estar consolidada e validada.
-3. Comparar #75 com #72/#74 e resolver a divergência de primeiro acesso sem duplicar ou reverter correções.
-4. Atualizar a branch da Etapa 4 (#74) sobre a base consolidada; resolver conflitos e executar novamente CI, migrations e regressão SQL.
-5. Executar os testes manuais/E2E de duas contas, acessibilidade, responsividade, desempenho e revisão de segurança; anexar evidências às Issues.
-6. Fazer aceite funcional e de segurança, revisar variáveis de ambiente, domínio, callbacks Auth, backup e procedimento de rollback.
-7. Somente depois de aprovação explícita, preparar e promover uma versão Production; validar logs e fluxos pós-release.
-
-## Critérios de saída da Etapa 6
-
-- PRs integradas na ordem acordada, sem conflitos conhecidos e com revisão registrada.
+- PRs integradas na ordem acordada, sem conflitos e com revisão registrada.
 - CI verde no commit exato candidato a release.
-- Migrations aplicadas e verificadas no ambiente correto, com plano de rollback.
-- Issues críticas fechadas apenas com evidência verificável.
+- Migrations e regressões aprovadas no ambiente correto.
 - Testes funcionais, segurança, acessibilidade e desempenho aprovados.
-- Segredos e variáveis configurados no ambiente correto e sem exposição.
+- Políticas e variáveis aprovadas/configuradas sem exposição de segredos.
 - Aceite do responsável e autorização explícita para Production.
 
-**Regra:** até cumprir todos os critérios, a aplicação permanece em Preview. Este documento organiza a integração; não declara aprovação nem autoriza merge ou release.
+**Regra:** até cumprir estes critérios, a aplicação permanece em Preview. Este documento não autoriza merge ou release.
