@@ -145,3 +145,11 @@ Manter o destino configurado por `resetPasswordForEmail`; a URL de retorno deve 
 - Solicitar novo e-mail e testar o link em outro navegador/dispositivo, digitando a nova senha e confirmando o login posterior.
 - Testar link expirado/reutilizado e senha não correspondente.
 - Confirmar build e Preview do commit candidato; não há merge nem publicação em Production nesta alteração.
+
+
+### Resultado técnico da correção — 01/12/2026
+
+- Commit candidato: `e25bcb86d13e180ce991324be33dcc449ea41624`.
+- Vercel Preview: `READY` — https://chatp-5iytdlkic-otavioferreira-5984s-projects.vercel.app
+- Check Vercel do commit no GitHub: `success`; lint, compilação Next.js e TypeScript concluídos.
+- O teste real de e-mail/redefinição em outro dispositivo permanece pendente até a atualização do template Reset Password no Dashboard do Supabase e a emissão de um link novo.
