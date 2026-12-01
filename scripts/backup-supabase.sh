@@ -38,7 +38,6 @@ echo "Gerando dump logico custom-format do Supabase..."
 pg_dump \
   --format=custom \
   --no-owner \
-  --no-privileges \
   --no-comments \
   --file="$raw_dump" \
   "$SUPABASE_DB_URL"
