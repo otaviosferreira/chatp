@@ -71,7 +71,16 @@
 - [ ] Verificar console do navegador e logs Vercel; registrar evidências.
 - [ ] Registrar PASS/FAIL, conta fictícia, navegador, commit e evidência.
 
-## 8. Critérios de aceite
+## 8. Backup e recuperação
+
+- [ ] Executar scripts/backup-supabase.sh com credencial de DB em terminal seguro.
+- [ ] Executar npm run backup:storage com chave Supabase secreta em terminal seguro.
+- [ ] Verificar os dois checksums SHA-256 e confirmar que ambos os artefatos estão criptografados.
+- [ ] Descriptografar cópias com a chave privada age, sem expor conteúdo em logs.
+- [ ] Restaurar banco e objetos em projeto Supabase isolado; nunca sobrescrever chatapp-dev ou Production.
+- [ ] Validar contagem de anexos, object paths, acesso privado, scan_status e downloads após restauração.
+
+## 9. Critérios de aceite
 - [ ] Fluxos críticos passam nas duas sessões.
 - [ ] Não participante/anon não acessa mensagens, anexos ou auditoria protegida.
 - [ ] Downloads só ocorrem com scan_status clean.
