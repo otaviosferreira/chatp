@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { escapeHtml, isMicrosoftGraphConfigured, sendMicrosoftGraphEmail } from "@/lib/email/microsoft-graph";
 
 const DOMAIN = (process.env.CORPORATE_EMAIL_DOMAIN || "ulife.com.br").toLowerCase().replace(/^@/, "");
 const RECOVERY_COOKIE = "chatp_admin_recovery_link";
@@ -114,8 +115,34 @@ export async function inviteEmployee(formData: FormData) {
   if (profileWrite.error) redirect("/app/admin/funcionarios?error=perfil");
 
   await writeAudit(user.id, "employee.invited", generated.user.id, { email, department, onboarding: "temporary_password" });
+
+  let mailSent = false;
+  if (isMicrosoftGraphConfigured()) {
+    const siteUrl = getPublicSiteUrl();
+    if (!siteUrl) redirect("/app/admin/funcionarios?error=config");
+    try {
+      await sendMicrosoftGraphEmail({
+        to: email,
+        subject: "Acesso inicial ao ChatP",
+        html: `<p>Olá, ${escapeHtml(fullName)}.</p>
+          <p>Sua conta corporativa no ChatP foi criada pela equipe de TI.</p>
+          <p><strong>Endereço:</strong> ${escapeHtml(email)}<br/>
+          <strong>Senha temporária da demonstração:</strong> 123456</p>
+          <p>Acesse <a href="${escapeHtml(siteUrl + "/login")}">ChatP</a>. No primeiro acesso, será obrigatório criar uma senha pessoal.</p>
+          <p>Por segurança, altere a senha assim que entrar e não compartilhe suas credenciais.</p>`,
+      });
+      mailSent = true;
+      await writeAudit(user.id, "employee.invite_email_sent", generated.user.id, { email, provider: "microsoft_graph" });
+    } catch {
+      revalidatePath("/app/admin/funcionarios");
+      redirect("/app/admin/funcionarios?error=email-envio");
+    }
+  }
+
   revalidatePath("/app/admin/funcionarios");
-  redirect("/app/admin/funcionarios?success=senha-temporaria");
+  redirect(mailSent
+    ? "/app/admin/funcionarios?success=convite-email"
+    : "/app/admin/funcionarios?success=senha-temporaria");
 }
 
 export async function clearInviteLink() {
@@ -146,6 +173,25 @@ export async function generatePasswordRecoveryLink(formData: FormData) {
   if (recoveryError || !generated.properties?.action_link) redirect("/app/admin/funcionarios?error=recuperacao");
 
   await writeAudit(user.id, "employee.password_recovery_link_generated", target.id, { email: target.email });
+
+  if (isMicrosoftGraphConfigured()) {
+    try {
+      await sendMicrosoftGraphEmail({
+        to: target.email,
+        subject: "Redefinição de senha do ChatP",
+        html: `<p>Olá.</p>
+          <p>Foi solicitada uma redefinição de senha para sua conta do ChatP.</p>
+          <p><a href="${escapeHtml(generated.properties.action_link)}">Definir uma nova senha</a></p>
+          <p>O link é individual e de uso único. Se você não solicitou a alteração, ignore esta mensagem e avise a TI.</p>`,
+      });
+      await writeAudit(user.id, "employee.password_recovery_email_sent", target.id, { email: target.email, provider: "microsoft_graph" });
+    } catch {
+      redirect("/app/admin/funcionarios?error=email-envio");
+    }
+    revalidatePath("/app/admin/funcionarios");
+    redirect("/app/admin/funcionarios?success=recuperacao-email");
+  }
+
   cookieStore.set(RECOVERY_COOKIE, forcePublicRedirect(generated.properties.action_link, siteUrl), {
     httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "strict",
     path: "/", maxAge: 10 * 60,
@@ -159,6 +205,68 @@ export async function clearRecoveryLink() {
   const cookieStore = await cookies();
   cookieStore.delete(RECOVERY_COOKIE);
   revalidatePath("/app/admin/funcionarios");
+}
+
+
+export async function resendEmployeeInstructions(formData: FormData) {
+  const { user } = await requireItAdmin();
+  if (!process.env.SUPABASE_SECRET_KEY) redirect("/app/admin/funcionarios?error=secret");
+  if (!isMicrosoftGraphConfigured()) redirect("/app/admin/funcionarios?error=graph-config");
+
+  const targetId = value(formData, "user_id");
+  if (!targetId) redirect("/app/admin/funcionarios?error=nao-encontrado");
+
+  const admin = createAdminClient();
+  const [{ data: target, error: targetError }, siteUrl] = await Promise.all([
+    admin.from("profiles").select("id,email,full_name,status").eq("id", targetId).maybeSingle(),
+    Promise.resolve(getPublicSiteUrl()),
+  ]);
+  if (targetError || !target) redirect("/app/admin/funcionarios?error=nao-encontrado");
+  if (target.status !== "active") redirect("/app/admin/funcionarios?error=conta-desativada");
+  if (!siteUrl) redirect("/app/admin/funcionarios?error=config");
+
+  const { data: authRecord, error: authError } = await admin.auth.admin.getUserById(targetId);
+  if (authError || !authRecord.user) redirect("/app/admin/funcionarios?error=nao-encontrado");
+
+  let subject = "Instruções de acesso ao ChatP";
+  let html: string;
+  const mustChangePassword = authRecord.user.app_metadata?.force_password_change === true;
+
+  if (mustChangePassword) {
+    html = `<p>Olá, ${escapeHtml(target.full_name)}.</p>
+      <p>Você ainda precisa concluir o primeiro acesso ao ChatP.</p>
+      <p><strong>E-mail:</strong> ${escapeHtml(target.email)}<br/>
+      <strong>Senha temporária da demonstração:</strong> 123456</p>
+      <p>Acesse <a href="${escapeHtml(siteUrl + "/login")}">ChatP</a> e crie sua senha pessoal na primeira entrada.</p>`;
+  } else {
+    const { data: generated, error: recoveryError } = await admin.auth.admin.generateLink({
+      type: "recovery",
+      email: target.email,
+      options: { redirectTo: `${siteUrl}/auth/confirm?flow=recovery` },
+    });
+    if (recoveryError || !generated.properties?.action_link) {
+      redirect("/app/admin/funcionarios?error=recuperacao");
+    }
+    subject = "Redefinição de senha do ChatP";
+    html = `<p>Olá, ${escapeHtml(target.full_name)}.</p>
+      <p>Para escolher uma nova senha do ChatP, use o link individual abaixo:</p>
+      <p><a href="${escapeHtml(generated.properties.action_link)}">Definir nova senha</a></p>
+      <p>Se você não solicitou esta alteração, ignore esta mensagem e avise a TI.</p>`;
+  }
+
+  try {
+    await sendMicrosoftGraphEmail({ to: target.email, subject, html });
+  } catch {
+    redirect("/app/admin/funcionarios?error=email-envio");
+  }
+
+  await writeAudit(user.id, "employee.access_instructions_resent", targetId, {
+    email: target.email,
+    first_access: mustChangePassword ? "true" : "false",
+    provider: "microsoft_graph",
+  });
+  revalidatePath("/app/admin/funcionarios");
+  redirect("/app/admin/funcionarios?success=instrucoes-enviadas");
 }
 
 export async function updateEmployee(formData: FormData) {
