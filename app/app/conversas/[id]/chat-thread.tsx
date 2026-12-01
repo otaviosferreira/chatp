@@ -32,6 +32,68 @@ type Receipt = {
   read_at: string | null;
 };
 
+const ATTACHMENT_BUCKET = "chat-attachments";
+const MAX_ATTACHMENT_SIZE = 10 * 1024 * 1024;
+
+const DOCUMENT_TYPES: Record<string, string> = {
+  pdf: "application/pdf",
+  doc: "application/msword",
+  docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  xls: "application/vnd.ms-excel",
+  xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  ppt: "application/vnd.ms-powerpoint",
+  pptx: "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+  txt: "text/plain",
+  csv: "text/csv",
+};
+
+async function validateDocument(file: File): Promise<string | null> {
+  if (file.size < 1 || file.size > MAX_ATTACHMENT_SIZE) {
+    return "O documento deve ter até 10 MB.";
+  }
+
+  const extension = file.name.split(".").pop()?.toLowerCase() ?? "";
+  const mimeType = DOCUMENT_TYPES[extension];
+  if (!mimeType) {
+    return "Formato não permitido. Envie PDF, Word, Excel, PowerPoint, TXT ou CSV.";
+  }
+
+  const browserMime = file.type.toLowerCase();
+  const browserMimeAllowed = !browserMime
+    || browserMime === mimeType
+    || browserMime === "application/octet-stream"
+    || (extension === "csv" && browserMime === "application/vnd.ms-excel");
+  if (!browserMimeAllowed) {
+    return "O tipo informado pelo navegador não corresponde à extensão do documento.";
+  }
+
+  const header = new Uint8Array(await file.slice(0, 8).arrayBuffer());
+  const startsWith = (signature: number[]) => signature.every((byte, index) => header[index] === byte);
+  const isPdf = startsWith([0x25, 0x50, 0x44, 0x46, 0x2d]);
+  const isZip = startsWith([0x50, 0x4b, 0x03, 0x04]);
+  const isOle = startsWith([0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1]);
+
+  if (extension === "pdf" && !isPdf) return "O arquivo não corresponde a um PDF válido.";
+  if (["docx", "xlsx", "pptx"].includes(extension) && !isZip) {
+    return "O arquivo Office não possui uma assinatura básica válida.";
+  }
+  if (["doc", "xls", "ppt"].includes(extension) && !isOle) {
+    return "O arquivo Office não possui uma assinatura básica válida.";
+  }
+  if (["txt", "csv"].includes(extension)) {
+    try {
+      const text = new TextDecoder("utf-8", { fatal: true }).decode(await file.arrayBuffer());
+      if (/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/.test(text)) {
+        return "O arquivo de texto contém dados binários.";
+      }
+    } catch {
+      return "O arquivo de texto precisa estar codificado em UTF-8.";
+    }
+  }
+
+  return null;
+}
+
 function formatFileSize(bytes: number) {
   const size = Number(bytes);
   if (!Number.isFinite(size) || size < 0) return "";
@@ -199,7 +261,8 @@ export function ChatThread({
   async function handleSend(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = event.currentTarget;
-    if (!bodyText.trim() && !selectedFile) {
+    const file = selectedFile;
+    if (!bodyText.trim() && !file) {
       setComposerError("Escreva uma mensagem ou selecione um documento.");
       return;
     }
@@ -207,11 +270,58 @@ export function ChatThread({
     setSending(true);
     setComposerError("");
     try {
-      const result = await sendMessage(new FormData(form));
-      if (result?.error) {
-        setComposerError(result.error);
-        return;
+      if (file) {
+        const validationError = await validateDocument(file);
+        if (validationError) {
+          setComposerError(validationError);
+          return;
+        }
+
+        const extension = file.name.split(".").pop()?.toLowerCase() ?? "";
+        const mimeType = DOCUMENT_TYPES[extension];
+        const originalName = (file.name.split(/[\\/]/).pop() ?? "")
+          .replace(/[\u0000-\u001f\u007f]/g, "_")
+          .trim()
+          .slice(0, 180);
+        const objectPath = `${conversationId}/${currentUserId}/${crypto.randomUUID()}.${extension}`;
+
+        // O arquivo segue diretamente do navegador para o Storage privado.
+        // Isso evita o limite de payload de Server Actions/Functions da Vercel.
+        const { error: uploadError } = await supabase.storage
+          .from(ATTACHMENT_BUCKET)
+          .upload(objectPath, file, {
+            cacheControl: "3600",
+            contentType: mimeType,
+            upsert: false,
+          });
+        if (uploadError) {
+          setComposerError("Não foi possível enviar o documento. Verifique sua conexão e suas permissões na conversa.");
+          return;
+        }
+
+        const { error: registerError } = await supabase.rpc("create_message_with_attachment", {
+          p_conversation_id: conversationId,
+          p_body: bodyText.trim(),
+          p_object_path: objectPath,
+          p_original_name: originalName,
+          p_extension: extension,
+          p_mime_type: mimeType,
+          p_size_bytes: file.size,
+        });
+
+        if (registerError) {
+          await supabase.storage.from(ATTACHMENT_BUCKET).remove([objectPath]);
+          setComposerError("O arquivo chegou ao armazenamento, mas não pôde ser vinculado à mensagem. Tente novamente.");
+          return;
+        }
+      } else {
+        const result = await sendMessage(new FormData(form));
+        if (result?.error) {
+          setComposerError(result.error);
+          return;
+        }
       }
+
       form.reset();
       setBodyText("");
       setSelectedFile(null);
