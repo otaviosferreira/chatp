@@ -1,44 +1,58 @@
 # Serviço antimalware do ChatP
 
-Este serviço privado faz a verificação real de anexos usando ClamAV. Ele não substitui a Vercel nem o Supabase: é um serviço auxiliar de segurança que a aplicação chama após armazenar o arquivo.
+Este serviço auxiliar executa verificação real de documentos com ClamAV. A aplicação continua hospedada na Vercel e usa Supabase Auth/Storage/Postgres; o scanner é o único componente separado.
 
-## Implantação
+## Implantação no Render
 
-O `render.yaml` descreve um serviço web no Render. Faça o deploy deste repositório apontando o diretório de contexto para a raiz, configure o Dockerfile `scanner/Dockerfile` e cadastre os segredos no painel do serviço.
+O arquivo `render.yaml` já define o serviço `chatp-antivirus` na região Ohio, próximo ao projeto Supabase `us-east-2`. Ele usa o plano `1c-2g` (1 vCPU / 2 GB), necessário para manter o daemon ClamAV, banco de assinaturas e processo Node no mesmo container. **Esse é um plano pago do Render.** Não faça o Sync/Deploy do Blueprint antes de aprovar esse custo.
 
-Variáveis obrigatórias no scanner:
-- `SUPABASE_URL`: URL do projeto Supabase de desenvolvimento.
-- `SUPABASE_SECRET_KEY`: chave secreta do servidor; somente no ambiente do scanner.
-- `SCANNER_API_TOKEN`: token aleatório compartilhado com a aplicação.
-- `PORT`: porta de serviço.
+1. No Render, crie um Blueprint apontando para o repositório `otaviosferreira/chatp` e para a branch `feat/etapa-4-comunicacao`.
+2. Faça Sync do `render.yaml`. O contexto Docker é `./scanner`; o Dockerfile é `./scanner/Dockerfile`.
+3. Configure `SUPABASE_SECRET_KEY` com a chave secreta do projeto Supabase de desenvolvimento. Ela fica somente no Render e não deve ser publicada no chat, em logs ou no Git.
+4. O Render gera `SCANNER_API_TOKEN`. Copie esse valor no painel do Render para o secret da Vercel; não gere outro token diferente.
+5. Depois de o serviço ficar saudável, confira `https://<servico>.onrender.com/health`. A resposta deve informar `status: ok`, engine ClamAV e data de atualização das definições.
 
-Variáveis obrigatórias no Preview da Vercel:
-- `ANTIVIRUS_SCAN_URL`: URL HTTPS do serviço scanner.
-- `ANTIVIRUS_SCAN_TOKEN`: mesmo token configurado como `SCANNER_API_TOKEN`.
+## Variáveis da Vercel — somente Preview da branch de integração
 
-Nunca use prefixo `NEXT_PUBLIC_` nessas variáveis. Nunca comite os valores.
+| Nome | Valor |
+|---|---|
+| `ANTIVIRUS_SCAN_URL` | URL base HTTPS do serviço, sem sufixo `/scan` |
+| `ANTIVIRUS_SCAN_TOKEN` | O mesmo valor gerado em `SCANNER_API_TOKEN` no Render |
 
-## Segurança
+O filtro atual das variáveis Preview da Vercel mostrou que essas duas variáveis ainda não estão cadastradas. O deploy do scanner, a cópia do token e a configuração das duas variáveis são necessários antes do fluxo ficar operacional. Não coloque nenhuma delas com prefixo `NEXT_PUBLIC_`.
 
-- Serviço não possui endpoint público de upload; aceita somente IDs de anexo já registrados no Supabase.
-- `POST /scan` exige Bearer token e valida UUID.
-- Arquivo é obtido do bucket privado com a chave server-only.
-- Limite de leitura 10 MB, arquivo temporário com permissões restritas e remoção após o scan.
-- Somente um resultado limpo grava `scan_status=clean`; malware gera `infected`; falha gera `error`.
-- O bucket privado permite download a funcionários participantes somente para metadados com `scan_status=clean`.
-- `GET /health` só responde healthy se o daemon ClamAV responder.
-- O scanner usa assinatura ClamAV atualizada no boot; monitore atualização de definições, disponibilidade, consumo de memória e armazenamento do serviço.
+## Controles implementados
 
-## Fluxo ponta a ponta
+- Serviço aceita somente `POST /scan` autenticado por Bearer token; não recebe uploads arbitrários.
+- UUID e metadados são consultados no projeto Supabase de desenvolvimento; apenas o bucket `chat-attachments` e caminhos por conversa/remetente são aceitos.
+- Arquivo é baixado de Storage privado por chave server-only; tamanho confere com o metadado (máximo 10 MB).
+- Arquivo temporário usa permissões `0600`, nome higienizado e é removido ao fim da operação.
+- ClamAV roda como usuário sem privilégios; o socket local é acessível apenas ao grupo do daemon.
+- Atualização inicial de assinaturas é obrigatória; refresh ocorre a cada 6 horas e o serviço recusa health/scan com base diária ausente ou mais velha que 48 horas.
+- Arquivos que ultrapassam limites de varredura e documentos criptografados são bloqueados por `AlertExceedsMax` / alertas de arquivo cifrado.
+- Falhas do daemon, assinatura, leitura ou atualização deixam o anexo em estado `error`; o Storage só permite download quando `scan_status = 'clean'`.
+- Atualização do banco pelo papel de serviço é limitada às colunas `scan_status`, `scanned_at` e `scan_engine`.
 
-1. Navegador envia o arquivo diretamente ao bucket privado.
-2. A aplicação cria a mensagem e metadados com estado `pending`.
-3. A aplicação chama `/api/attachments/:id/scan`.
-4. A rota autenticada chama `POST /scan` no serviço privado.
-5. ClamAV baixa o objeto privado e verifica o conteúdo.
-6. O serviço altera `scan_status`; Realtime atualiza a conversa.
-7. O Storage RLS autoriza download somente quando o estado for `clean`.
+## Fluxo
+
+1. Navegador envia o documento diretamente para o bucket privado.
+2. Metadados e mensagem são registrados com `scan_status = 'pending'`.
+3. Chat chama `POST /api/attachments/:id/scan`, com sessão autenticada de funcionário ativo e participante da conversa.
+4. A rota da Vercel chama `POST /scan` no Render com o token compartilhado.
+5. ClamAV lê e verifica o arquivo; o resultado atualiza somente os campos de scan.
+6. Supabase Realtime comunica o estado à conversa.
+7. Download permanece bloqueado até o estado `clean`.
+
+## Teste de verificação
+
+Dentro do container já implantado, execute:
+
+```sh
+./test-eicar.sh
+```
+
+O script cria temporariamente a assinatura EICAR (teste inofensivo de antivírus) e espera que o ClamAV a detecte; o arquivo temporário é removido. Esse teste deve ocorrer antes de aceitar o serviço, e o fluxo real precisa ser testado por duas contas no Preview.
 
 ## Operação
 
-O plano de hospedagem precisa manter o processo ativo, atualizar as bases de assinatura e suportar arquivos de 10 MB. Antes de produção, valide throughput, atualização de definições, timeout, reinicialização, arquivo EICAR de teste e recuperação de falhas. Não use arquivos reais/sensíveis durante testes exploratórios.
+Monitore saúde do daemon, idade das assinaturas, reinicializações, memória, armazenamento temporário, latência e falhas de varredura. O plano de hospedagem deve permanecer ativo; não reduzir para Free/starter sem medir memória e sem validar que o serviço não entra em suspensão ou fica sem recursos. Nenhum documento corporativo sensível deve ser usado até os testes ponta a ponta e a aprovação de SQA.
