@@ -28,7 +28,7 @@ O filtro atual das variáveis Preview da Vercel mostrou que essas duas variávei
 - Arquivo é baixado de Storage privado por chave server-only; tamanho confere com o metadado (máximo 10 MB).
 - Arquivo temporário usa permissões `0600`, nome higienizado e é removido ao fim da operação.
 - ClamAV roda como usuário sem privilégios; o socket local é acessível apenas ao grupo do daemon.
-- Atualização inicial de assinaturas é obrigatória; refresh ocorre a cada 6 horas e o serviço recusa health/scan com base diária ausente ou mais velha que 48 horas.
+- Atualização inicial de assinaturas é obrigatória; refresh ocorre a cada 6 horas e o serviço recusa health/scan se o banco diário estiver ausente ou se a última consulta `freshclam` concluída com sucesso tiver mais de 48 horas. A checagem não depende do mtime do banco quando nenhuma assinatura nova foi publicada.
 - Arquivos que ultrapassam limites de varredura e documentos criptografados são bloqueados por `AlertExceedsMax` / alertas de arquivo cifrado.
 - Falhas do daemon, assinatura, leitura ou atualização deixam o anexo em estado `error`; o Storage só permite download quando `scan_status = 'clean'`.
 - Atualização do banco pelo papel de serviço é limitada às colunas `scan_status`, `scanned_at` e `scan_engine`.
