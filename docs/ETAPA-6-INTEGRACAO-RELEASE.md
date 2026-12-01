@@ -22,6 +22,8 @@
 
 ## Evidências técnicas
 
+- CI completa do head `6370c80` passou em `npm audit`, sintaxe do scanner/EICAR, build Docker ClamAV, TypeScript, ESLint e Next build. Evidência: https://github.com/otaviosferreira/chatp/actions/runs/46688286171.
+
 - Histórico Supabase alinhado com `20261127060858` (hardening de grupos), `20261201131522` (anexos) e `20261201155649` (checklist geral); arquivos-fonte correspondentes estão na branch.
 - RLS estrutural: zero tabelas públicas sem RLS; tabela privada de rate limit com RLS e sem leitura direta por clientes.
 - Bucket `chat-attachments` privado, 10 MB, 9 MIME types. Download permitido somente quando `scan_status = 'clean'` e o usuário participa da conversa.
@@ -31,6 +33,7 @@
 - Quatro scripts SQL (Etapa 4, anexos, Etapa 5 e checklist estrutural Etapa 6) executados sem erro no Supabase de desenvolvimento; os cenários com usuários usam dados fictícios e rollback.
 - CI anterior do commit `99764b3` passou audit, TypeScript, ESLint e build. A CI atual também foi ampliada para syntax check do scanner, script EICAR e build do container Docker; aguarda resultado final do head.
 - O scanner ClamAV está implementado no repositório, mas Render e env vars do Preview ainda não foram provisionados. Não declarar o scanner operacional.
+- Último Preview Vercel READY: https://chatp-8eczxarlp-otavioferreira-5984s-projects.vercel.app, commit `a28f23d` (inclui o código funcional; commits seguintes foram documentação/alinhamento das fontes). O novo build Vercel do commit `6370c80` foi bloqueado pela cota `build-rate-limit` do plano, não por erro de compilação.
 
 ## Bloqueios manuais e operacionais
 
