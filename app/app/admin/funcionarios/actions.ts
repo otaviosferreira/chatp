@@ -52,7 +52,7 @@ function getPublicSiteUrl() {
 
 function forcePublicRedirect(actionLink: string, siteUrl: string) {
   const parsed = new URL(actionLink);
-  parsed.searchParams.set("redirect_to", `${siteUrl}/auth/confirm`);
+  parsed.searchParams.set("redirect_to", `${siteUrl}/auth/confirm?flow=recovery`);
   return parsed.toString();
 }
 
@@ -180,7 +180,7 @@ export async function generatePasswordRecoveryLink(formData: FormData) {
   cookieStore.delete(RECOVERY_COOKIE);
 
   const { data: generated, error: recoveryError } = await admin.auth.admin.generateLink({
-    type: "recovery", email: target.email, options: { redirectTo: `${siteUrl}/auth/confirm` },
+    type: "recovery", email: target.email, options: { redirectTo: `${siteUrl}/auth/confirm?flow=recovery` },
   });
   if (recoveryError || !generated.properties?.action_link) redirect("/app/admin/funcionarios?error=recuperacao");
 
