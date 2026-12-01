@@ -28,9 +28,9 @@ Os requisitos não funcionais descrevem atributos de qualidade e restrições t�
 
 ## 3.3 Arquivos e armazenamento
 
-- **RNF-006 — Limite e allowlist de documentos:** o Storage deve rejeitar arquivos acima de 10 MiB e tipos/MIME não permitidos.  
-  **Verificação:** testar arquivos válidos, MIME divergente e tamanho acima do limite; verificar também a validação server-side.  
-  **Estado:** bucket privado e RPC com limite/allowlist implementados; a varredura antimalware real ainda não está configurada.
+- **RNF-006 — Limite e allowlist de documentos:** o Storage deve aceitar somente PDF (`application/pdf`) e JPEG (`image/jpeg`), rejeitando outras extensões/MIME e arquivos acima de 10 MiB.  
+  **Verificação:** testar PDF, JPEG `.jpg`/`.jpeg`, formatos não permitidos, MIME divergente, assinatura incompatível e tamanho acima do limite; verificar UI, Storage, RPC, trigger e servidor.  
+  **Estado:** allowlist de dois MIME types e bloqueios no Storage/RPC/trigger implementados e confirmados estruturalmente; testes manuais com arquivos reais pendentes.
 
 - **RNF-007 — Segurança de arquivos:** um arquivo não pode ser apresentado como verificado sem resultado de scanner real.  
   **Verificação:** sem ANTIVIRUS_SCAN_URL/ANTIVIRUS_SCAN_TOKEN, endpoint deve manter o status pendente e responder que o scanner não está configurado.  
