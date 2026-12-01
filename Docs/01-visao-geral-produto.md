@@ -96,3 +96,14 @@ O modelo atual utiliza os papéis employee e it_admin. Não se deve afirmar que 
 ## 1.10 Critério geral de conclusão
 
 O produto somente poderá ser considerado pronto quando as Pull Requests forem reconciliadas e aprovadas, a CI passar no commit candidato, os testes funcionais e de segurança forem concluídos, o scanner for integrado, as pendências de e-mail e acessibilidade forem tratadas, o risco de dados/região for avaliado e o responsável autorizar formalmente a liberação.
+
+
+## 1.11 Identidade visual e temas
+
+- **Marca exibida:** Kalunga, com wordmark inclinado em referência à imagem fornecida pelo responsável pelo produto.
+- **Paleta:** preto, branco e tons neutros; cabeçalhos mantêm a assinatura preta, enquanto superfícies e textos acompanham o tema selecionado.
+- **Modo escuro:** tema inicial da aplicação.
+- **Modo claro:** disponível pelo controle global de tema.
+- **Persistência:** preferência salva no armazenamento local do navegador (`localStorage`), mantendo a escolha após recarregar a página. Se o navegador bloquear armazenamento, a alternância visual continua funcionando durante a sessão.
+- **Abrangência:** login, caixa de entrada, conversas, grupos, painéis administrativos e solicitações.
+- **Estado:** implementação registrada na branch `feat/identidade-kalunga-tema`; validação manual de contraste, navegação, responsividade e persistência ainda pendente.
