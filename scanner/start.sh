@@ -3,7 +3,11 @@ set -eu
 
 # Update signatures on boot. If this fails, clamdscan health checks fail and
 # the application will keep every file unavailable for download.
-freshclam --quiet || true
+su -s /bin/sh clamav -c 'freshclam --quiet' || true
+if [ ! -f /var/lib/clamav/main.cvd ] && [ ! -f /var/lib/clamav/main.cld ]; then
+  echo "ClamAV virus definitions are unavailable; refusing to start scanner" >&2
+  exit 1
+fi
 clamd --foreground --config-file=/etc/clamav/clamd.conf &
 CLAMD_PID=$!
 
