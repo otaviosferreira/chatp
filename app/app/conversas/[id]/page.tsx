@@ -96,7 +96,7 @@ export default async function ConversationDetailPage({
     <main className="app-shell chat-app-shell">
       <header className="app-header wa-app-header">
         <div>
-          <div className="brand-mark"><span className="brand-symbol" aria-hidden="true">C</span> CALUNGA · ChatP</div>
+          <div className="brand-mark"><span className="brand-wordmark">Kalunga</span><span className="brand-product">ChatP</span></div>
           <p className="admin-header-subtitle">{conversation.kind === "group" ? "Conversa em grupo" : title}</p>
         </div>
       </header>
