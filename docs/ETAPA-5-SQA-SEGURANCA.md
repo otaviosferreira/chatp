@@ -14,7 +14,8 @@
 - Grants da RPC de inclusão foram reafirmados: sem execução por PUBLIC/anon, execução apenas por authenticated.
 - Migration `20261201190000_chatp_document_attachments.sql` aplicada: bucket de anexos privado, 10 MB, allowlist de formatos e políticas Storage de participante ativo.
 - RPC `create_message_with_attachment` configurada como `SECURITY INVOKER`; execução concedida a `authenticated`, negada a `anon` e `PUBLIC`; tabela `attachments` adicionada à publicação Realtime.
-- Envio valida extensão, MIME, limite e assinatura básica no servidor; download usa JWT do usuário e RLS do Storage, sem URL pública.
+- Upload ocorre direto do navegador para o Storage. O banco aplica 15 envios por funcionário/hora. O download só é autorizado quando `scan_status = 'clean'`; falhas e arquivos pendentes continuam bloqueados.
+- Migration `20261201155649_chatp_checklist_foundation_source.sql` alinhada ao histórico Supabase: estado do scanner, rate limiter, summary RPC SECURITY INVOKER e grants do `service_role` limitados a leitura de metadados e atualização das três colunas de scan.
 
 ## Verificações executadas
 
@@ -28,7 +29,7 @@
 
 - **Proteção contra senhas vazadas:** continua desativada no Supabase Free e permanece como risco pendente. Não foi marcada como resolvida.
 - **RPCs SECURITY DEFINER:** oito avisos no Advisor; exceção revisada e documentada, com search_path vazio e EXECUTE negado a anon.
-- **Anexos:** bucket Storage privado e upload/download autenticados estão implementados no Preview, com upload direto navegador→Storage (sem payload binário na Vercel), allowlist de formato/MIME e 10 MB. A checagem de assinatura é feita na interface e não é uma barreira de segurança contra cliente adulterado. O scanner antimalware real ainda não foi integrado; nenhum arquivo é considerado verificado e uso com documentos sensíveis/produção continua bloqueado.
+- **Anexos:** bucket privado e fluxo upload/download implementados; scanner ClamAV e endpoint autenticado estão no código. O serviço Render e variáveis `ANTIVIRUS_SCAN_URL`/`ANTIVIRUS_SCAN_TOKEN` ainda não estão configurados. Arquivos permanecem `pending/error`, sem download; não usar documentos sensíveis.
 - **Autenticação por e-mail:** recuperação e convite ponta a ponta dependem de SMTP/Microsoft 365 configurado; não foram validados nesta execução.
 - Não foi executado teste de intrusão externo nem teste de carga com volume representativo.
 
@@ -69,3 +70,16 @@
 - **Pendências:** teste real de envio/download com duas contas autenticadas em navegadores distintos, teste negativo de não participante, scanner antimalware e revisão independente. A checagem de assinatura não detecta malware e não equivale a antivírus.
 
 **Status:** função de anexar documentos habilitada no ambiente Preview; liberação segura para documentos corporativos sensíveis e produção ainda depende do scanner e dos testes ponta a ponta.
+
+
+## Atualização checklist geral — 01/12/2026
+
+- Migration de origem do hardening da Etapa 6 alinhada ao histórico aplicado: `20261201155649_chatp_checklist_foundation_source.sql`.
+- Quatro scripts foram executados no Supabase de desenvolvimento sem erro: `etapa_4_chat_checks.sql`, `etapa_4_attachments_checks.sql`, `etapa_5_security_regression.sql` e `etapa_6_checklist_security_structure.sql`. Os scripts de dados de regressão usam identidades fictícias e ROLLBACK.
+- Teste estrutural atual verifica: RLS em todas as tabelas públicas; bucket privado; download somente após scan limpo; limite de upload; grants da função de scanner; grants da RPC; RLS e Realtime; rate-limit sem leitura direta por clientes; inexistência de contas fictícias residuais.
+- O rate limiter limita upload a 15 arquivos/hora por funcionário e usa advisory lock. O Storage só libera leitura para anexos marcados `clean`.
+- Scanner ClamAV: serviço e integração implementados no repositório, com verificação de idade de assinaturas, execução sem root, atualização periódica, bloqueio fail-closed, capacidade limitada e script EICAR. CI agora valida sintaxe e constrói imagem Docker.
+- **Não operacional ainda:** criar/sincronizar o Blueprint no Render, inserir a chave Supabase secreta apenas no Render, copiar o token gerado para `ANTIVIRUS_SCAN_TOKEN` na Vercel Preview e informar `ANTIVIRUS_SCAN_URL`. O Preview ainda não possui esses dois envs; EICAR real e dois navegadores continuam pendentes.
+- Foi adicionado o script `scripts/backup-supabase.sh` para dump PostgreSQL 17 criptografado com age. Não executado: exige URL DB, chave pública age, transferência para destino externo e teste de restore. Dump lógico não inclui binários Storage.
+- Foram adicionados os documentos `docs/OPERACAO-RETENCAO-BACKUP-LGPD.md` e `docs/ETAPA-6-TESTES-MANUAIS.md`; são roteiro/minuta, não aprovação formal.
+- A CI inclui verificação do script EICAR e build do container ClamAV; execução do workflow no head final ainda precisa ficar verde antes de aceite.
