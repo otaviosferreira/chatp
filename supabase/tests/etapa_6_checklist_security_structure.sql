@@ -31,8 +31,10 @@ begin
   if not found or v_bucket.public is distinct from false then
     raise exception 'FAIL: chat-attachments bucket is missing or public';
   end if;
-  if v_bucket.file_size_limit <> 10485760 or cardinality(v_bucket.allowed_mime_types) <> 9 then
-    raise exception 'FAIL: bucket size or MIME allowlist differs from approved configuration';
+  if v_bucket.file_size_limit <> 10485760
+     or cardinality(v_bucket.allowed_mime_types) <> 2
+     or not (v_bucket.allowed_mime_types @> array['application/pdf', 'image/jpeg']::text[]) then
+    raise exception 'FAIL: bucket must allow only PDF and JPEG and remain capped at 10 MB';
   end if;
 
   if not exists (
@@ -86,6 +88,25 @@ begin
   ) then
     raise exception 'FAIL: attachment uploads are not rate-limited';
   end if;
+  if not exists (
+    select 1 from pg_catalog.pg_policies
+    where schemaname = 'storage'
+      and tablename = 'objects'
+      and policyname = 'chat_attachments_read_member'
+      and qual like '%mime_type%'
+      and qual like '%image/jpeg%'
+      and qual like '%application/pdf%'
+  ) then
+    raise exception 'FAIL: downloads do not restrict legacy attachments to PDF/JPEG';
+  end if;
+  if not exists (
+    select 1 from pg_catalog.pg_trigger
+    where tgrelid = 'public.attachments'::regclass
+      and tgname = 'attachments_enforce_file_type'
+      and not tgisinternal
+  ) then
+    raise exception 'FAIL: attachment type trigger is missing';
+  end if;
 
   -- The scanner service role can read metadata but can update only scan-result columns.
   if not has_table_privilege('service_role', 'public.attachments', 'select')
@@ -101,6 +122,7 @@ begin
 
   -- Attachment creation RPC is invoker-secured; only signed-in users can execute.
   select p.prosecdef,
+         pg_catalog.pg_get_functiondef(p.oid) as definition,
          has_function_privilege('authenticated', p.oid, 'execute') as auth_exec,
          has_function_privilege('anon', p.oid, 'execute') as anon_exec,
          has_function_privilege('public', p.oid, 'execute') as public_exec
@@ -113,6 +135,12 @@ begin
      or v_function.anon_exec is distinct from false
      or v_function.public_exec is distinct from false then
     raise exception 'FAIL: create_message_with_attachment security/grants incorrect';
+  end if;
+  if v_function.definition not like '%image/jpeg%'
+     or v_function.definition not like '%application/pdf%'
+     or v_function.definition like '%application/msword%'
+     or v_function.definition like '%text/csv%' then
+    raise exception 'FAIL: attachment RPC does not enforce PDF/JPEG only';
   end if;
 
   -- Inbox summary is read-only and invoker-secured.
@@ -193,6 +221,6 @@ begin
     raise exception 'FAIL: attachments is not in Supabase Realtime';
   end if;
 
-  raise notice 'PASS: public/private RLS, private Storage scan gate, upload rate limit, scanner column grants, attachment/inbox RPCs, formal request guard/audit, no fake profiles and Realtime verified';
+  raise notice 'PASS: RLS, private Storage, PDF/JPEG-only allowlist/read gate, upload rate limit, scanner grants, RPCs, audit and Realtime verified';
 end;
 $check$;
