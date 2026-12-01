@@ -31,8 +31,8 @@ Os requisitos abaixo consolidam o comportamento identificado na implementação 
 
 ## 2.4 Documentos e anexos
 
-- **RF-019 — Envio de documento:** o participante ativo deve poder anexar um documento à mensagem/conversa. **Status:** fluxo implementado na branch, com bucket privado.
-- **RF-020 — Tipos aceitos:** a migration de 01/12/2026 permite PDF, DOC, DOCX, XLS, XLSX, PPT, PPTX, TXT e CSV, com MIME correspondente. **Status:** allowlist e constraints implementadas. Há divergência com o README e a especificação da Etapa 1, que ainda mencionam PDF/JPEG; validar a decisão com PO.
+- **RF-019 — Envio de documento:** o participante ativo deve poder anexar um arquivo PDF ou JPEG à mensagem/conversa. **Status:** fluxo implementado na branch, com bucket privado e limite de 10 MiB (10.485.760 bytes).
+- **RF-020 — Tipos aceitos:** somente PDF (`.pdf`, `application/pdf`) e JPEG (`.jpg`/`.jpeg`, `image/jpeg`). **Status:** regra implementada na interface, Storage, RPC, trigger do banco, política de download e scanner; testes estruturais do Supabase passaram. Testes manuais com arquivos reais ainda pendentes.
 - **RF-021 — Limite de tamanho:** o documento deve respeitar o máximo de 10 MiB (10.485.760 bytes). **Status:** limite configurado no bucket e validado pela RPC de registro de anexo.
 - **RF-022 — Download protegido:** somente participante ativo da conversa deve conseguir baixar o documento associado. **Status:** políticas Storage/RLS presentes; teste ponta a ponta com duas contas e tentativa de terceiro usuário pendentes.
 - **RF-023 — Varredura antimalware:** arquivos devem ser verificados por scanner real antes de serem considerados seguros. **Status:** serviço ClamAV implementado em scanner/server.js, com blueprint Render e endpoint de integração na aplicação; implantação, configuração das variáveis, health check e teste real de arquivos limpos/infectados ainda não foram comprovados. Não considerar concluído até validar o fluxo completo.
