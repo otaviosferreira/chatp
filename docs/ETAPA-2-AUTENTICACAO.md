@@ -93,7 +93,7 @@ Os controles estruturais do banco e a configuração visual de signup foram veri
 - Cadastro administrativo via Supabase Auth Admin API (`generateLink`, tipo `invite`), validação de domínio corporativo (`CORPORATE_EMAIL_DOMAIN`, padrão `ulife.com.br`) e criação/atualização do perfil pelo UUID Auth.
 - Para a DEMO, o cadastro define a senha temporária `123456`, confirma o e-mail e marca `app_metadata.force_password_change=true`; o login e a página inicial consultam o registro Auth autoritativo e obrigam a criação de senha pessoal. Esse mecanismo é inseguro para produção e deve ser substituído antes do uso real.
 - Callback `/auth/confirm` compatível com PKCE (`code` + `exchangeCodeForSession`) e OTP `token_hash`.
-- Primeiro acesso com senha temporária e recuperação permitem definir senha pessoal de pelo menos 12 caracteres; a flag de primeiro acesso é limpa e a sessão é atualizada.
+- Primeiro acesso com senha temporária e recuperação permitem definir senha pessoal de pelo menos 8 caracteres; a flag de primeiro acesso é limpa e a sessão é atualizada.
 - Recuperação self-service em `/login/recuperar-senha`, usando `resetPasswordForEmail`; a resposta é genérica para evitar enumeração de contas.
 - A geração administrativa de link de recuperação permanece disponível como procedimento assistido/fallback.
 - Edição de nome/departamento, papel `employee/it_admin` e status `active/disabled`.
@@ -120,3 +120,44 @@ Os controles estruturais do banco e a configuração visual de signup foram veri
 - Testes de navegador pendentes: convite fictício e callback em dispositivo externo; recuperação com entrega real de e-mail; edição de funcionário; mudança de papel; ativação/desativação e efeito em sessão já aberta; filtros combinados, paginação, timezone; acesso negado para não-admin; imutabilidade da auditoria.
 - Não existe uma fonte independente de logs de runtime nesta tela; a rota de auditoria consulta apenas os eventos persistidos em `audit_logs`. Logs operacionais da Vercel devem ser consultados no painel Vercel.
 - PR #72 continua Draft e não foi mesclada. Nenhuma alteração foi publicada em Production.
+
+
+## Correção da recuperação self-service — 01/12/2026
+
+O link direciona para `/auth/confirm?flow=recovery` com `token_hash` e `type=recovery`. O callback apenas encaminha o token para `/auth/definir-senha`; ele não o consome. O token só é validado quando o usuário envia o formulário de nova senha. Assim, verificadores automáticos de links do Microsoft 365 podem acessar a URL sem consumir o token. A validação e a atualização acontecem no servidor; a recuperação comum não depende de `SUPABASE_SECRET_KEY`.
+
+### Configuração obrigatória do template no Supabase
+
+No projeto `chatapp-dev`, abrir **Authentication → Emails → Templates → Reset Password** e trocar o link padrão `{{ .ConfirmationURL }}` por um link que envie o token hash à aplicação:
+
+```html
+<h2>Redefinir senha do ChatP</h2>
+<p>Recebemos uma solicitação para redefinir sua senha. Se foi você, clique abaixo para escolher uma nova senha.</p>
+<p><a href="{{ .RedirectTo }}&token_hash={{ .TokenHash }}&type=recovery">Definir nova senha</a></p>
+<p>Se você não solicitou a alteração, ignore esta mensagem.</p>
+```
+
+Manter o destino configurado por `resetPasswordForEmail` (Preview: `/auth/confirm?flow=recovery`). Autorizar em **Authentication → URL Configuration → Redirect URLs** o domínio estável da branch Preview com o caminho `/auth/confirm`, além do domínio de Production usado quando o ambiente for Production. O caminho `/auth/definir-senha` é um redirecionamento interno da aplicação e não precisa estar na allow-list. Não reutilizar links antigos: após salvar o template, solicitar um novo e-mail de recuperação.
+
+### Validação pendente
+
+- Confirmar/salvar o template Reset Password no painel do Supabase (configuração externa ao Git).
+- Solicitar novo e-mail e testar o link em outro navegador/dispositivo, digitando a nova senha e confirmando o login posterior.
+- Testar link expirado/reutilizado e senha não correspondente.
+- Confirmar build e Preview do commit candidato; não há merge nem publicação em Production nesta alteração.
+
+
+### Resultado técnico da correção — 01/12/2026
+
+- Commit validado: `95002f64d80fae083b6902019ae8bbae72156d5b`.
+- Vercel Preview: `READY` — https://chatp-fyrpy7sgs-otavioferreira-5984s-projects.vercel.app
+- Check Vercel do commit no GitHub: `success`; lint, compilação Next.js e TypeScript concluídos.
+- O teste real de e-mail/redefinição em outro dispositivo permanece pendente até a atualização do template Reset Password no Dashboard do Supabase e a emissão de um link novo.
+
+
+- Em Preview, o link de recuperação usa `VERCEL_BRANCH_URL` (URL estável da branch), com fallback para `VERCEL_URL`. Autorizar em Supabase Redirect URLs o endereço de branch `https://chatp-git-feat-etapa-4-com-a6c687-otavioferreira-5984s-projects.vercel.app/auth/confirm`; em Production, autorizar também o domínio final de produção com `/auth/confirm`.
+
+
+### Ajuste de compatibilidade do callback — 01/12/2026
+
+O app mantém a URL externa `/auth/confirm?flow=recovery`, já utilizada pelos fluxos de autenticação anteriores. Para `token_hash` com `type=recovery`, essa rota somente encaminha para o formulário; a verificação ocorre no envio do formulário. Os callbacks PKCE antigos continuam suportados.
