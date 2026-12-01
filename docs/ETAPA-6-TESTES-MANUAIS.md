@@ -91,3 +91,14 @@
 - [ ] Responsável autoriza explicitamente merge e Production.
 
 Build e verificações SQL estruturais não substituem os testes de navegador nem a aprovação independente.
+
+## 10. Identidade visual e alternância de tema
+- [ ] Confirmar que o wordmark aparece como **Kalunga** no login, caixa de entrada, conversa individual, grupo, solicitações e todas as abas do painel de TI.
+- [ ] No modo escuro (padrão), verificar leitura de mensagens, cards, tabelas, formulários, modais e avisos.
+- [ ] Acionar o controle global e confirmar que o modo claro altera todas as superfícies, textos, campos, bordas e mensagens sem deixar áreas escuras inesperadas.
+- [ ] Navegar entre login, caixa de entrada, conversa, grupo, solicitações e painel administrativo; confirmar que o tema permanece escolhido.
+- [ ] Recarregar a página e abrir nova aba no mesmo navegador; confirmar a persistência da preferência.
+- [ ] Navegar pelo teclado até o controle de tema; verificar nome acessível, estado pressionado e foco visível.
+- [ ] Conferir contraste dos dois temas, zoom de 200%, viewport móvel e se o botão flutuante não encobre controles críticos.
+- [ ] Repetir com armazenamento local bloqueado; a alternância na sessão ainda deve funcionar.
+- [ ] Registrar navegador, viewport, tema, commit, PASS/FAIL e evidência visual. Não marcar aceite com base apenas na existência do componente.
