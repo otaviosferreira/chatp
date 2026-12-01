@@ -45,6 +45,13 @@ begin
   if not (select relrowsecurity from pg_catalog.pg_class where oid = 'public.attachments'::regclass) then
     raise exception 'FAIL: attachments RLS is disabled';
   end if;
+  if not (select relrowsecurity from pg_catalog.pg_class where oid = 'private.rate_limit_hits'::regclass) then
+    raise exception 'FAIL: rate limit table RLS is disabled';
+  end if;
+  if has_table_privilege('authenticated', 'private.rate_limit_hits', 'select')
+     or has_table_privilege('anon', 'private.rate_limit_hits', 'select') then
+    raise exception 'FAIL: client role can read rate-limit internals';
+  end if;
 
   select count(*)::integer into v_policy_count
   from pg_catalog.pg_policies
@@ -69,6 +76,27 @@ begin
       and qual like '%clean%'
   ) then
     raise exception 'FAIL: Storage downloads are not restricted to clean attachments';
+  end if;
+  if not exists (
+    select 1 from pg_catalog.pg_policies
+    where schemaname = 'storage'
+      and tablename = 'objects'
+      and policyname = 'chat_attachments_upload_member'
+      and with_check like '%consume_rate_limit%'
+  ) then
+    raise exception 'FAIL: attachment uploads are not rate-limited';
+  end if;
+
+  -- The scanner service role can read metadata but can update only scan-result columns.
+  if not has_table_privilege('service_role', 'public.attachments', 'select')
+     or has_table_privilege('service_role', 'public.attachments', 'update')
+     or has_table_privilege('service_role', 'public.attachments', 'insert')
+     or has_table_privilege('service_role', 'public.attachments', 'delete')
+     or not has_column_privilege('service_role', 'public.attachments', 'scan_status', 'UPDATE')
+     or not has_column_privilege('service_role', 'public.attachments', 'scanned_at', 'UPDATE')
+     or not has_column_privilege('service_role', 'public.attachments', 'scan_engine', 'UPDATE')
+     or has_column_privilege('service_role', 'public.attachments', 'object_path', 'UPDATE') then
+    raise exception 'FAIL: scanner service-role privileges are broader or narrower than intended';
   end if;
 
   -- Attachment creation RPC is invoker-secured; only signed-in users can execute.
@@ -165,6 +193,6 @@ begin
     raise exception 'FAIL: attachments is not in Supabase Realtime';
   end if;
 
-  raise notice 'PASS: public RLS, private Storage, scan gate, attachment RPC, inbox RPC, rate limiter, formal request guard/audit, no fake profiles and Realtime verified';
+  raise notice 'PASS: public/private RLS, private Storage scan gate, upload rate limit, scanner column grants, attachment/inbox RPCs, formal request guard/audit, no fake profiles and Realtime verified';
 end;
 $check$;
