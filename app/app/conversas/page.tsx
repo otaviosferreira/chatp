@@ -139,23 +139,6 @@ export default async function ConversationsPage({ searchParams }: { searchParams
     return `/app/conversas?${next.toString()}`;
   }
 
-  function SearchPager({ category, current, total, pageKey }: {
-    category: string;
-    current: number;
-    total: number;
-    pageKey: "mpage" | "epage" | "gpage";
-  }) {
-    if (total <= 1) return null;
-    return (
-      <nav className="search-pagination" aria-label={`Paginação de ${category}`}>
-        <span className="muted">Página {current} de {total}</span>
-        <div>
-          {current > 1 && <Link className="secondary-link" href={searchPageHref(pageKey, current - 1)}>Anterior</Link>}
-          {current < total && <Link className="secondary-link" href={searchPageHref(pageKey, current + 1)}>Próxima</Link>}
-        </div>
-      </nav>
-    );
-  }
 
   return (
     <main id="fechar-paineis" className="app-shell chat-app-shell">
@@ -169,6 +152,7 @@ export default async function ConversationsPage({ searchParams }: { searchParams
       <div className="wa-layout">
         <div>
           <ConversationInbox
+            key={query}
             conversations={conversationCards}
             isAdmin={profile.role === "it_admin"}
             currentUserId={user.id}
@@ -200,7 +184,15 @@ export default async function ConversationsPage({ searchParams }: { searchParams
                   </form>
                 ))}
                 {searchEmployees.length === 0 && <p className="muted">Nenhum funcionário encontrado nesta página.</p>}
-                <SearchPager category="funcionários" current={employeePage} total={employeePages} pageKey="epage" />
+                {employeePages > 1 && (
+                  <nav className="search-pagination" aria-label="Paginação de funcionários">
+                    <span className="muted">Página {employeePage} de {employeePages}</span>
+                    <div>
+                      {employeePage > 1 && <Link className="secondary-link" href={searchPageHref("epage", employeePage - 1)}>Anterior</Link>}
+                      {employeePage < employeePages && <Link className="secondary-link" href={searchPageHref("epage", employeePage + 1)}>Próxima</Link>}
+                    </div>
+                  </nav>
+                )}
               </section>
 
               <section>
@@ -212,7 +204,15 @@ export default async function ConversationsPage({ searchParams }: { searchParams
                   </Link>
                 ))}
                 {searchGroups.length === 0 && <p className="muted">Nenhum grupo encontrado nesta página.</p>}
-                <SearchPager category="grupos" current={groupPage} total={groupPages} pageKey="gpage" />
+                {groupPages > 1 && (
+                  <nav className="search-pagination" aria-label="Paginação de grupos">
+                    <span className="muted">Página {groupPage} de {groupPages}</span>
+                    <div>
+                      {groupPage > 1 && <Link className="secondary-link" href={searchPageHref("gpage", groupPage - 1)}>Anterior</Link>}
+                      {groupPage < groupPages && <Link className="secondary-link" href={searchPageHref("gpage", groupPage + 1)}>Próxima</Link>}
+                    </div>
+                  </nav>
+                )}
               </section>
 
               <section>
@@ -225,7 +225,15 @@ export default async function ConversationsPage({ searchParams }: { searchParams
                     <small>{new Date(message.created_at).toLocaleString("pt-BR")}</small>
                   </Link>
                 ))}
-                <SearchPager category="mensagens" current={messagePage} total={messagePages} pageKey="mpage" />
+                {messagePages > 1 && (
+                  <nav className="search-pagination" aria-label="Paginação de mensagens">
+                    <span className="muted">Página {messagePage} de {messagePages}</span>
+                    <div>
+                      {messagePage > 1 && <Link className="secondary-link" href={searchPageHref("mpage", messagePage - 1)}>Anterior</Link>}
+                      {messagePage < messagePages && <Link className="secondary-link" href={searchPageHref("mpage", messagePage + 1)}>Próxima</Link>}
+                    </div>
+                  </nav>
+                )}
               </section>
             </section>
           )}
