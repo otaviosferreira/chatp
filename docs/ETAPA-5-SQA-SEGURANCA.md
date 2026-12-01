@@ -28,7 +28,7 @@
 
 - **Proteção contra senhas vazadas:** continua desativada no Supabase Free e permanece como risco pendente. Não foi marcada como resolvida.
 - **RPCs SECURITY DEFINER:** oito avisos no Advisor; exceção revisada e documentada, com search_path vazio e EXECUTE negado a anon.
-- **Anexos:** bucket Storage privado e upload/download autenticados estão implementados no Preview, com validação básica de formato/assinatura e 10 MB. O scanner antimalware real ainda não foi integrado; nenhum arquivo é considerado verificado e uso com documentos sensíveis/produção continua bloqueado.
+- **Anexos:** bucket Storage privado e upload/download autenticados estão implementados no Preview, com upload direto navegador→Storage (sem payload binário na Vercel), allowlist de formato/MIME e 10 MB. A checagem de assinatura é feita na interface e não é uma barreira de segurança contra cliente adulterado. O scanner antimalware real ainda não foi integrado; nenhum arquivo é considerado verificado e uso com documentos sensíveis/produção continua bloqueado.
 - **Autenticação por e-mail:** recuperação e convite ponta a ponta dependem de SMTP/Microsoft 365 configurado; não foram validados nesta execução.
 - Não foi executado teste de intrusão externo nem teste de carga com volume representativo.
 
