@@ -886,3 +886,36 @@ body { transition: background-color .18s ease, color .18s ease; }
 }
 .wa-menu-popover a { color: var(--ink); }
 .wa-menu-popover a:hover { background: var(--hover); }
+
+/* Logotipo original fornecido para a marca Kalunga */
+.brand-mark { align-items: center; }
+.brand-image-wordmark {
+  display: inline-block;
+  flex: 0 0 auto;
+  width: 122px;
+  height: 57px;
+  background-color: #000000;
+  background-image: url("/kalunga-logo.webp");
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: contain;
+}
+.auth-brand .brand-image-wordmark-large {
+  width: clamp(230px, 34vw, 340px);
+  height: clamp(107px, 16vw, 158px);
+}
+.wa-app-header .brand-image-wordmark,
+.app-shell:not(.auth-shell) > .app-header .brand-image-wordmark {
+  width: 112px;
+  height: 52px;
+}
+.brand-product {
+  align-self: center;
+  margin-left: -4px;
+  font-size: .72rem;
+  font-style: normal;
+  font-weight: 700;
+  letter-spacing: .03em;
+  color: var(--header-text);
+  opacity: .8;
+}
