@@ -21,6 +21,49 @@ type SearchParams = Promise<{
 
 const PAGE_SIZE = 20;
 
+type ConversationSummary = {
+  conversation_id: string;
+  kind: string;
+  title: string | null;
+  created_at: string;
+  display_title: string;
+  subtitle: string;
+  last_message_body: string | null;
+  last_message_at: string | null;
+  unread_count: number | string | null;
+};
+
+type ConversationCard = {
+  id: string;
+  kind: string;
+  created_at: string;
+  displayTitle: string;
+  subtitle: string;
+  lastMessage: { body: string; created_at: string } | null;
+  unread: number;
+};
+
+type MessageSearchRow = {
+  id: string;
+  conversation_id: string;
+  sender_id: string;
+  body: string;
+  created_at: string;
+};
+
+type EmployeeSearchRow = {
+  id: string;
+  full_name: string;
+  email: string;
+  department: string | null;
+};
+
+type GroupSearchRow = {
+  id: string;
+  title: string | null;
+  created_at: string;
+};
+
 const errorMessages: Record<string, string> = {
   destinatario: "Selecione um funcionário para iniciar a conversa.",
   conversa: "Não foi possível iniciar a conversa. Confira se o funcionário está ativo.",
@@ -74,7 +117,8 @@ export default async function ConversationsPage({ searchParams }: { searchParams
     supabase.rpc("get_my_conversation_summaries"),
   ]);
 
-  const conversationCards = (summaries ?? []).map((summary) => ({
+  const typedSummaries = (summaries ?? []) as ConversationSummary[];
+  const conversationCards: ConversationCard[] = typedSummaries.map((summary) => ({
     id: summary.conversation_id,
     kind: summary.kind,
     created_at: summary.created_at,
@@ -121,13 +165,13 @@ export default async function ConversationsPage({ searchParams }: { searchParams
       ];
 
   const searchError = Boolean(messageSearch.error || employeeSearch.error || groupSearch.error);
-  const searchResults = messageSearch.data ?? [];
-  const searchEmployees = employeeSearch.data ?? [];
-  const searchGroups = groupSearch.data ?? [];
+  const searchResults = (messageSearch.data ?? []) as MessageSearchRow[];
+  const searchEmployees = (employeeSearch.data ?? []) as EmployeeSearchRow[];
+  const searchGroups = (groupSearch.data ?? []) as GroupSearchRow[];
   const messagePages = Math.max(1, Math.ceil((messageSearch.count ?? 0) / PAGE_SIZE));
   const employeePages = Math.max(1, Math.ceil((employeeSearch.count ?? 0) / PAGE_SIZE));
   const groupPages = Math.max(1, Math.ceil((groupSearch.count ?? 0) / PAGE_SIZE));
-  const titleById = new Map(conversationCards.map((item) => [item.id, item.displayTitle]));
+  const titleById = new Map<string, string>(conversationCards.map((item) => [item.id, item.displayTitle]));
 
   function searchPageHref(key: "mpage" | "epage" | "gpage", nextPage: number) {
     const next = new URLSearchParams();
