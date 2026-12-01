@@ -13,7 +13,7 @@
 | 1 — Fundação e segurança | Hardening estrutural aplicado; aceite pendente | RLS em todas as tabelas públicas; rate limit de uploads, bucket privado e download apenas após scan limpo. Proteção contra senhas vazadas continua desativada no Free. Scanner ClamAV em código, não implantado. PR #73 aberta. |
 | 2 — Autenticação | Implementada parcialmente validada | Login confirmado pelo responsável. Ainda faltam regressão de logout/sessão expirada/primeiro acesso e teste de entrega de e-mail. SMTP/Microsoft 365 não configurado. PR #71 aberta. |
 | 3 — Administração | Implementada; validação manual parcial | Responsável reportou cadastro fictício, edição, permissões, desativação, filtros/paginação e bloqueio de não-admin testados. Regressão independente e validação das operações Admin API ainda pendentes. PR #72 aberta. |
-| 4 — Comunicação | Código implementado; aceite manual pendente | Conversas/grupos, Realtime, recibos, histórico, pesquisa full-text com debounce e paginação, total integral de não lidas; upload Storage privado com rate limit e bloqueio até scan limpo. Testes SQL passaram. Render/segredos do scanner e E2E em duas sessões ainda pendentes. PR #74 Draft. |
+| 4 — Comunicação | Código implementado; aceite manual pendente | Conversas/grupos, Realtime, recibos, histórico, pesquisa full-text com debounce e paginação, total integral de não lidas; upload Storage privado com rate limit, somente PDF/JPEG (10 MB) e bloqueio até scan limpo. Testes SQL passaram. Render/segredos do scanner e E2E em duas sessões ainda pendentes. PR #74 Draft. |
 | 5 — SQA e segurança | **Parcialmente validada** | Regressões SQL Etapas 4, anexos, 5 e checklist estrutural 6 executadas sem erro. Testes de navegador, acessibilidade, carga, scanner EICAR implantado e revisão/pentest independentes ainda pendentes. |
 | 6 — Integração e entrega | **Código e documentos preparados; release bloqueado** | Adicionados roteiro de testes manuais, minuta de retenção/LGPD e script de backup criptografado. PRs #71–#75 continuam Draft/open; #75 mergeable=false. Sem aceite ou autorização de Production. |
 
@@ -29,7 +29,7 @@ Nenhuma dessas PRs foi mesclada nesta execução. Nenhum deploy Production foi f
 
 ## Evidências técnicas do checklist geral
 
-- Histórico Supabase alinhado com `20261127060858` (hardening grupos), `20261201131522` (anexos) e `20261201155649` (checklist geral). Os arquivos fonte dessas migrations estão na branch de integração.
+- Histórico Supabase inclui `20261127060858` (hardening grupos), `20261201131522` (anexos), `20261201155649` (checklist geral) e `20261201172707` (allowlist PDF/JPEG). Os arquivos fonte dessas migrations estão na branch de integração.
 - [Migration de hardening](../supabase/migrations/20261127060858_etapa_5_hardening_rls_grupos.sql) limita leitura de mensagens/anexos a participantes ativos e serializa adições de membros para respeitar o limite de 50.
 - [Teste de regressão SQL](../supabase/tests/etapa_5_security_regression.sql) documentado como aprovado com identidades fictícias e `ROLLBACK`.
 - Consulta estrutural: 0 tabelas públicas sem RLS; tabela privada de rate limit protegida; 0 contas fictícias residuais; RPCs de anexos e resumo como SECURITY INVOKER; scanner com grants limitados às colunas de scan; bucket privado e policies com rate limit + scan limpo; Realtime de attachments habilitado.
@@ -61,6 +61,7 @@ Nenhum merge, alteração de Production ou fechamento de Issues será feito sem 
 ## Artefatos adicionados — 01/12/2026
 
 - `supabase/migrations/20261201155649_chatp_checklist_foundation_source.sql`: rate limit, estado do scanner, download apenas após scan limpo, grants restritos do scanner, resumo integral de não lidas.
+- `supabase/migrations/20261201172707_chatp_restrict_attachments_to_pdf_jpeg.sql`: bucket com MIME restrito a PDF/JPEG, trigger/RPC de validação e bloqueio de download dos anexos legados fora dos formatos permitidos.
 - `scanner/`: ClamAV em container, atualização de assinaturas, health check, integração autenticada, bloqueio fail-closed e script EICAR. Serviço Render ainda não provisionado.
 - `scripts/backup-supabase.sh` e `scripts/backup-storage.mjs` (`npm run backup:storage`): backup de PostgreSQL e de objetos binários do bucket privado, ambos criptografados com age e checksum; não executados por exigirem segredos do operador.
 - `docs/ETAPA-6-TESTES-MANUAIS.md`: roteiro de validação para duas contas, auth, chat, anexos, admin, acessibilidade e smoke tests.
