@@ -34,7 +34,7 @@ Nenhuma dessas PRs foi mesclada nesta execução. Nenhum deploy Production foi f
 - [Teste de regressão SQL](../supabase/tests/etapa_5_security_regression.sql) documentado como aprovado com identidades fictícias e `ROLLBACK`.
 - Consulta estrutural: 0 tabelas públicas sem RLS; tabela privada de rate limit protegida; 0 contas fictícias residuais; RPCs de anexos e resumo como SECURITY INVOKER; scanner com grants limitados às colunas de scan; bucket privado e policies com rate limit + scan limpo; Realtime de attachments habilitado.
 - [GitHub Actions — execução 45950483534](https://github.com/otaviosferreira/chatp/actions/runs/45950483534): CI completa histórica passou no commit `99764b3`. A nova CI no head atual também constrói o container ClamAV; aguarda confirmação final do workflow.
-- Preview mais recente será anotado após verificar o build do head final desta atualização. O build precisa passar por ESLint, TypeScript e `next build`, além da CI com Docker.
+- Último Preview Vercel com estado `READY`: https://chatp-8eczxarlp-otavioferreira-5984s-projects.vercel.app (commit `a28f23d`, contendo o código funcional desta implementação; commits posteriores alteraram documentação e nomes-fonte de migration). A tentativa Vercel para o head de documentação `6370c80` recebeu bloqueio de cota `build-rate-limit`, não erro de compilação. CI GitHub Actions do head `6370c80` passou: https://github.com/otaviosferreira/chatp/actions/runs/46688286171 (npm audit, sintaxe do scanner, Docker build ClamAV, TypeScript, ESLint e Next build).
 
 ## Alertas e pendências que permanecem
 
