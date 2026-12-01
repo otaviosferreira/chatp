@@ -220,66 +220,6 @@ export async function clearRecoveryLink() {
 }
 
 
-export async function resendEmployeeInstructions(formData: FormData) {
-  const { user } = await requireItAdmin();
-  if (!process.env.SUPABASE_SECRET_KEY) redirect("/app/admin/funcionarios?error=secret");
-  if (!isMicrosoftGraphConfigured()) redirect("/app/admin/funcionarios?error=graph-config");
-
-  const targetId = value(formData, "user_id");
-  if (!targetId) redirect("/app/admin/funcionarios?error=nao-encontrado");
-
-  const admin = createAdminClient();
-  const [{ data: target, error: targetError }, siteUrl] = await Promise.all([
-    admin.from("profiles").select("id,email,full_name,status").eq("id", targetId).maybeSingle(),
-    Promise.resolve(getPublicSiteUrl()),
-  ]);
-  if (targetError || !target) redirect("/app/admin/funcionarios?error=nao-encontrado");
-  if (target.status !== "active") redirect("/app/admin/funcionarios?error=conta-desativada");
-  if (!siteUrl) redirect("/app/admin/funcionarios?error=config");
-
-  const { data: authRecord, error: authError } = await admin.auth.admin.getUserById(targetId);
-  if (authError || !authRecord.user) redirect("/app/admin/funcionarios?error=nao-encontrado");
-
-  let subject = "Instruções de acesso ao ChatP";
-  let html: string;
-  const mustChangePassword = authRecord.user.app_metadata?.force_password_change === true;
-
-  if (mustChangePassword) {
-    html = `<p>Olá, ${escapeHtml(target.full_name)}.</p>
-      <p>Você ainda precisa concluir o primeiro acesso ao ChatP.</p>
-      <p><strong>E-mail:</strong> ${escapeHtml(target.email)}<br/>
-      <strong>Senha temporária da demonstração:</strong> 123456</p>
-      <p>Acesse <a href="${escapeHtml(siteUrl + "/login")}">ChatP</a> e crie sua senha pessoal na primeira entrada.</p>`;
-  } else {
-    const { data: generated, error: recoveryError } = await admin.auth.admin.generateLink({
-      type: "recovery",
-      email: target.email,
-      options: { redirectTo: `${siteUrl}/auth/confirm?flow=recovery` },
-    });
-    if (recoveryError || !generated.properties?.action_link) {
-      redirect("/app/admin/funcionarios?error=recuperacao");
-    }
-    subject = "Redefinição de senha do ChatP";
-    html = `<p>Olá, ${escapeHtml(target.full_name)}.</p>
-      <p>Para escolher uma nova senha do ChatP, use o link individual abaixo:</p>
-      <p><a href="${escapeHtml(generated.properties.action_link)}">Definir nova senha</a></p>
-      <p>Se você não solicitou esta alteração, ignore esta mensagem e avise a TI.</p>`;
-  }
-
-  try {
-    await sendMicrosoftGraphEmail({ to: target.email, subject, html });
-  } catch {
-    redirect("/app/admin/funcionarios?error=email-envio");
-  }
-
-  await writeAudit(user.id, "employee.access_instructions_resent", targetId, {
-    email: target.email,
-    first_access: mustChangePassword ? "true" : "false",
-    provider: "microsoft_graph",
-  });
-  revalidatePath("/app/admin/funcionarios");
-  redirect("/app/admin/funcionarios?success=instrucoes-enviadas");
-}
 
 export async function updateEmployee(formData: FormData) {
   const { user } = await requireItAdmin();
