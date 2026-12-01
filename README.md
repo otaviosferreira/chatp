@@ -14,10 +14,10 @@ O ambiente documentado para demonstração é o Vercel Preview. **Não há autor
 - Contas desativadas não devem acessar as áreas protegidas.
 - Conversas diretas e grupos internos, com limite de 50 participantes por grupo.
 - Mensagens de texto com recibos individuais de entrega e leitura.
-- Documentos armazenados em bucket privado, com limite de 10 MiB.
-- A migration mais recente aceita PDF, DOC, DOCX, XLS, XLSX, PPT, PPTX, TXT e CSV, com MIME correspondente.
-- **Atenção:** documentos antigos ainda mencionam somente PDF/JPEG. Essa divergência com a migration mais recente precisa ser confirmada pelo Product Owner e alinhada antes do aceite.
-- O repositório contém um serviço ClamAV em `scanner/server.js` e um blueprint Render em `render.yaml`; implantação, health check e conexão segura com a aplicação precisam de comprovação operacional.
+- Arquivos armazenados em bucket privado, com limite de 10 MiB por arquivo.
+- Formatos permitidos: PDF (`.pdf`, `application/pdf`) e JPEG (`.jpg`/`.jpeg`, `image/jpeg`), com validação de extensão, MIME e assinatura básica.
+- Outros formatos (Word, Excel, PowerPoint, TXT, CSV, PNG, GIF etc.) são recusados. A regra também é aplicada no Supabase Storage, na RPC/trigger do banco, na política de download e no scanner. Anexos antigos em formatos não permitidos não são apagados automaticamente, mas ficam sem download.
+- O repositório contém um serviço ClamAV em `scanner/server.js` e um blueprint Render em `render.yaml`; implantação, health check e conexão segura com a aplicação ainda precisam de comprovação operacional. Até a implantação, os arquivos continuam bloqueados para download até um resultado de scan `clean`.
 - Auditoria administrativa e fluxo de solicitações formais fazem parte do escopo.
 - Nenhum deploy em produção sem revisão e autorização explícita.
 
