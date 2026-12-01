@@ -11,9 +11,12 @@ const execFileAsync = promisify(execFile);
 const PORT = Number(process.env.PORT || 10000);
 const MAX_BODY = 8192;
 const MAX_FILE_SIZE = 10 * 1024 * 1024;
+const MAX_SIGNATURE_AGE_MS = 48 * 60 * 60 * 1000;
+const CLAMAV_CONFIG = "/etc/clamav/clamd.conf";
+const CLAMAV_DATABASE = "/var/lib/clamav";
+const inFlightScans = new Map();
 
-const required = ["SUPABASE_URL", "SUPABASE_SECRET_KEY", "SCANNER_API_TOKEN"];
-for (const name of required) {
+for (const name of ["SUPABASE_URL", "SUPABASE_SECRET_KEY", "SCANNER_API_TOKEN"]) {
   if (!process.env[name]) {
     process.stderr.write(`Missing required environment variable: ${name}\n`);
     process.exit(1);
@@ -30,19 +33,59 @@ function safeEqual(left, right) {
   return a.length === b.length && crypto.timingSafeEqual(a, b);
 }
 
+async function getSignatureStatus() {
+  const entries = await fs.readdir(CLAMAV_DATABASE, { withFileTypes: true });
+  const dailyFiles = entries
+    .filter((entry) => entry.isFile() && /^daily\.(cvd|cld)$/.test(entry.name))
+    .map((entry) => entry.name);
+
+  if (dailyFiles.length === 0) throw new Error("CLAMAV_DAILY_DEFINITIONS_MISSING");
+
+  const stats = await Promise.all(dailyFiles.map((name) => fs.stat(path.join(CLAMAV_DATABASE, name))));
+  const updatedAtMs = Math.max(...stats.map((stat) => stat.mtimeMs));
+  const ageMs = Date.now() - updatedAtMs;
+  if (!Number.isFinite(ageMs) || ageMs < -5 * 60 * 1000 || ageMs > MAX_SIGNATURE_AGE_MS) {
+    throw new Error("CLAMAV_DAILY_DEFINITIONS_STALE");
+  }
+
+  return {
+    updatedAt: new Date(updatedAtMs).toISOString(),
+    ageHours: Math.round(ageMs / (60 * 60 * 1000) * 10) / 10,
+  };
+}
+
+async function assertClamAvReady() {
+  const signatureStatus = await getSignatureStatus();
+  await execFileAsync("clamdscan", ["--config-file=" + CLAMAV_CONFIG, "--ping", "1"], {
+    timeout: 5000,
+    maxBuffer: 64 * 1024,
+  });
+  return signatureStatus;
+}
+
 function readJson(req) {
   return new Promise((resolve, reject) => {
     let data = "";
+    let tooLarge = false;
+
     req.on("data", (chunk) => {
+      if (tooLarge) return;
       data += chunk.toString("utf8");
       if (Buffer.byteLength(data) > MAX_BODY) {
-        reject(new Error("BODY_TOO_LARGE"));
-        req.destroy();
+        tooLarge = true;
+        data = "";
       }
     });
     req.on("end", () => {
-      try { resolve(JSON.parse(data || "{}")); }
-      catch { reject(new Error("INVALID_JSON")); }
+      if (tooLarge) {
+        reject(new Error("BODY_TOO_LARGE"));
+        return;
+      }
+      try {
+        resolve(JSON.parse(data || "{}"));
+      } catch {
+        reject(new Error("INVALID_JSON"));
+      }
     });
     req.on("error", reject);
   });
@@ -57,12 +100,19 @@ async function updateScanStatus(attachmentId, status, engine) {
   if (error) throw new Error("ATTACHMENT_SCAN_STATUS_UPDATE_FAILED");
 }
 
-async function scanAttachment(attachmentId) {
+async function runAttachmentScan(attachmentId) {
   const { data: attachment, error: metadataError } = await supabase.from("attachments")
-    .select("id,bucket_id,object_path,original_name,size_bytes,scan_status")
+    .select("id,bucket_id,object_path,original_name,size_bytes,scan_status,conversation_id,uploaded_by")
     .eq("id", attachmentId)
     .maybeSingle();
+
   if (metadataError || !attachment) throw new Error("ATTACHMENT_NOT_FOUND");
+  if (attachment.bucket_id !== "chat-attachments"
+      || !attachment.object_path.startsWith(`${attachment.conversation_id}/${attachment.uploaded_by}/`)) {
+    await updateScanStatus(attachmentId, "error", "ClamAV (invalid-object-path)");
+    throw new Error("ATTACHMENT_OBJECT_PATH_INVALID");
+  }
+
   if (Number(attachment.size_bytes) < 1 || Number(attachment.size_bytes) > MAX_FILE_SIZE) {
     await updateScanStatus(attachmentId, "error", "ClamAV (file-size-rejected)");
     return { status: "error", error: "FILE_SIZE_REJECTED" };
@@ -70,47 +120,81 @@ async function scanAttachment(attachmentId) {
   if (attachment.scan_status === "clean") return { status: "clean", alreadyScanned: true };
   if (attachment.scan_status === "infected") return { status: "infected" };
 
+  let signatureStatus;
+  try {
+    signatureStatus = await assertClamAvReady();
+  } catch (error) {
+    await updateScanStatus(attachmentId, "error", "ClamAV (daemon-or-signature-unavailable)");
+    throw error;
+  }
+
   const { data: blob, error: downloadError } = await supabase.storage
     .from(attachment.bucket_id)
     .download(attachment.object_path);
   if (downloadError || !blob) throw new Error("PRIVATE_STORAGE_DOWNLOAD_FAILED");
 
   const bytes = Buffer.from(await blob.arrayBuffer());
-  if (bytes.length !== Number(attachment.size_bytes)) throw new Error("FILE_SIZE_MISMATCH");
-
-  const tempDirectory = await fs.mkdtemp(path.join(os.tmpdir(), "chatp-clamav-"));
-  const safeName = path.basename(attachment.original_name).replace(/[^a-zA-Z0-9._-]/g, "_").slice(0, 120) || "document.bin";
-  const filePath = path.join(tempDirectory, safeName);
+  let tempDirectory;
   try {
+    if (bytes.length !== Number(attachment.size_bytes) || bytes.length > MAX_FILE_SIZE) {
+      await updateScanStatus(attachmentId, "error", "ClamAV (file-size-mismatch)");
+      throw new Error("FILE_SIZE_MISMATCH");
+    }
+
+    tempDirectory = await fs.mkdtemp(path.join(os.tmpdir(), "chatp-clamav-"));
+    const safeName = path.basename(attachment.original_name)
+      .replace(/[^a-zA-Z0-9._-]/g, "_")
+      .slice(0, 120) || "document.bin";
+    const filePath = path.join(tempDirectory, safeName);
     await fs.writeFile(filePath, bytes, { flag: "wx", mode: 0o600 });
+
     let version = "version-unavailable";
     try {
-      const info = await execFileAsync("clamdscan", ["--version"], { timeout: 5000 });
+      const info = await execFileAsync("clamdscan", ["--version"], {
+        timeout: 5000,
+        maxBuffer: 64 * 1024,
+      });
       version = String(info.stdout || "").trim().slice(0, 80) || version;
-    } catch { /* Version is diagnostic only; scan will fail closed below. */ }
+    } catch {
+      // Diagnostic only. The clamd scan below remains authoritative.
+    }
 
     try {
       await execFileAsync("clamdscan", [
-        "--config-file=/etc/clamav/clamd.conf",
+        "--config-file=" + CLAMAV_CONFIG,
         "--no-summary",
         filePath,
       ], { timeout: 120000, maxBuffer: 1024 * 1024 });
 
       await updateScanStatus(attachmentId, "clean", `ClamAV ${version}`);
-      return { status: "clean", engine: version };
+      return { status: "clean", engine: version, signaturesUpdatedAt: signatureStatus.updatedAt };
     } catch (scanError) {
-      const code = typeof scanError.code === "number" ? scanError.code : null;
-      const output = `${scanError.stdout || ""}\n${scanError.stderr || ""}`;
+      const code = Number(scanError?.code);
+      const output = `${scanError?.stdout || ""}\n${scanError?.stderr || ""}`;
       if (code === 1 || /FOUND/.test(output)) {
         await updateScanStatus(attachmentId, "infected", `ClamAV ${version}`);
         return { status: "infected", engine: version };
       }
+
       await updateScanStatus(attachmentId, "error", `ClamAV ${version} (scan-error)`);
       throw new Error("CLAMAV_SCAN_FAILED");
     }
   } finally {
-    await fs.rm(tempDirectory, { recursive: true, force: true });
+    if (tempDirectory) await fs.rm(tempDirectory, { recursive: true, force: true });
     bytes.fill(0);
+  }
+}
+
+async function scanAttachment(attachmentId) {
+  const existing = inFlightScans.get(attachmentId);
+  if (existing) return existing;
+
+  const operation = runAttachmentScan(attachmentId);
+  inFlightScans.set(attachmentId, operation);
+  try {
+    return await operation;
+  } finally {
+    inFlightScans.delete(attachmentId);
   }
 }
 
@@ -121,8 +205,13 @@ const server = http.createServer(async (req, res) => {
 
   if (req.method === "GET" && req.url === "/health") {
     try {
-      await execFileAsync("clamdscan", ["--config-file=/etc/clamav/clamd.conf", "--ping", "1"], { timeout: 5000 });
-      res.writeHead(200).end(JSON.stringify({ status: "ok", scanner: "ClamAV" }));
+      const signatures = await assertClamAvReady();
+      res.writeHead(200).end(JSON.stringify({
+        status: "ok",
+        scanner: "ClamAV",
+        signaturesUpdatedAt: signatures.updatedAt,
+        signatureAgeHours: signatures.ageHours,
+      }));
     } catch {
       res.writeHead(503).end(JSON.stringify({ status: "unavailable" }));
     }
@@ -148,6 +237,7 @@ const server = http.createServer(async (req, res) => {
       res.writeHead(400).end(JSON.stringify({ error: "invalid_attachment_id" }));
       return;
     }
+
     const result = await scanAttachment(payload.attachmentId);
     const statusCode = result.status === "infected" ? 423 : 200;
     res.writeHead(statusCode).end(JSON.stringify(result));
