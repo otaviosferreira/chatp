@@ -4,21 +4,6 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 
-const ATTACHMENT_BUCKET = "chat-attachments";
-const MAX_ATTACHMENT_SIZE = 10 * 1024 * 1024;
-
-const DOCUMENT_TYPES: Record<string, string> = {
-  pdf: "application/pdf",
-  doc: "application/msword",
-  docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-  xls: "application/vnd.ms-excel",
-  xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-  ppt: "application/vnd.ms-powerpoint",
-  pptx: "application/vnd.openxmlformats-officedocument.presentationml.presentation",
-  txt: "text/plain",
-  csv: "text/csv",
-};
-
 async function requireActiveEmployee() {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
@@ -126,56 +111,21 @@ export async function sendMessage(formData: FormData): Promise<{ error?: string 
   const { supabase, user } = await requireActiveEmployee();
   const conversationId = String(formData.get("conversation_id") ?? "").trim();
   const body = String(formData.get("body") ?? "").trim();
-  const fileField = formData.get("attachment");
-  const file = fileField instanceof File && fileField.size > 0 ? fileField : null;
 
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(conversationId)) {
     return { error: "Conversa inválida. Atualize a página e tente novamente." };
   }
-  if (body.length > 10000 || (!body && !file)) {
-    return { error: "Escreva uma mensagem ou selecione um documento." };
+  if (body.length < 1 || body.length > 10000) {
+    return { error: "Escreva uma mensagem com até 10.000 caracteres." };
   }
 
-  if (file) {
-    const validation = await validateDocument(file);
-    if (validation.error) return { error: validation.error };
+  const { error } = await supabase.from("messages").insert({
+    conversation_id: conversationId,
+    sender_id: user.id,
+    body,
+  });
 
-    const objectPath = `${conversationId}/${user.id}/${crypto.randomUUID()}.${validation.extension}`;
-    const { error: uploadError } = await supabase.storage
-      .from(ATTACHMENT_BUCKET)
-      .upload(objectPath, file, {
-        cacheControl: "3600",
-        contentType: validation.mimeType,
-        upsert: false,
-      });
-
-    if (uploadError) {
-      return { error: "Não foi possível enviar o documento. Verifique sua conexão e tente novamente." };
-    }
-
-    const { error: registerError } = await supabase.rpc("create_message_with_attachment", {
-      p_conversation_id: conversationId,
-      p_body: body,
-      p_object_path: objectPath,
-      p_original_name: validation.originalName,
-      p_extension: validation.extension,
-      p_mime_type: validation.mimeType,
-      p_size_bytes: file.size,
-    });
-
-    if (registerError) {
-      await supabase.storage.from(ATTACHMENT_BUCKET).remove([objectPath]);
-      return { error: "O documento foi enviado ao armazenamento, mas não pôde ser vinculado à mensagem. Tente novamente." };
-    }
-  } else {
-    const { error } = await supabase.from("messages").insert({
-      conversation_id: conversationId,
-      sender_id: user.id,
-      body,
-    });
-    if (error) return { error: "A mensagem não foi enviada. Confira sua participação na conversa e tente novamente." };
-  }
-
+  if (error) return { error: "A mensagem não foi enviada. Confira sua participação na conversa e tente novamente." };
   revalidatePath(`/app/conversas/${conversationId}`);
   return {};
 }
