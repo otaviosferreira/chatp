@@ -21,8 +21,9 @@ begin
   if v_bucket.file_size_limit <> 10485760 then
     raise exception 'FAIL: limite do bucket diferente de 10 MB';
   end if;
-  if cardinality(v_bucket.allowed_mime_types) <> 9 then
-    raise exception 'FAIL: allowlist MIME inesperada';
+  if cardinality(v_bucket.allowed_mime_types) <> 2
+     or not (v_bucket.allowed_mime_types @> array['application/pdf', 'image/jpeg']::text[]) then
+    raise exception 'FAIL: bucket deve aceitar somente application/pdf e image/jpeg';
   end if;
 
   select count(*) into v_policy_count
@@ -45,6 +46,7 @@ begin
   end if;
 
   select p.prosecdef,
+         pg_catalog.pg_get_functiondef(p.oid) as definition,
          has_function_privilege('authenticated', p.oid, 'execute') as auth_exec,
          has_function_privilege('anon', p.oid, 'execute') as anon_exec,
          has_function_privilege('public', p.oid, 'execute') as public_exec
@@ -65,6 +67,33 @@ begin
      or v_function.public_exec is distinct from false then
     raise exception 'FAIL: grants da RPC estao incorretos';
   end if;
+  if v_function.definition not like '%image/jpeg%'
+     or v_function.definition not like '%application/pdf%'
+     or v_function.definition like '%application/msword%'
+     or v_function.definition like '%text/csv%' then
+    raise exception 'FAIL: RPC nao restringe novos anexos a PDF e JPEG';
+  end if;
+
+  if not exists (
+    select 1 from pg_catalog.pg_trigger
+    where tgrelid = 'public.attachments'::regclass
+      and tgname = 'attachments_enforce_file_type'
+      and not tgisinternal
+  ) then
+    raise exception 'FAIL: trigger de restricao de tipo de arquivo ausente';
+  end if;
+
+  if not exists (
+    select 1 from pg_catalog.pg_policies
+    where schemaname = 'storage'
+      and tablename = 'objects'
+      and policyname = 'chat_attachments_read_member'
+      and qual like '%mime_type%'
+      and qual like '%image/jpeg%'
+      and qual like '%application/pdf%'
+  ) then
+    raise exception 'FAIL: download nao filtra formatos legados nao permitidos';
+  end if;
 
   if not exists (
     select 1 from pg_catalog.pg_publication_tables
@@ -75,6 +104,6 @@ begin
     raise exception 'FAIL: public.attachments nao esta no Supabase Realtime';
   end if;
 
-  raise notice 'PASS: bucket privado, limite, allowlist, RLS, policies, grants e Realtime confirmados';
+  raise notice 'PASS: bucket privado, 10 MB, somente PDF/JPEG, trigger, RPC, RLS, policies, grants e Realtime confirmados';
 end;
 $test$;
