@@ -10,7 +10,7 @@ RUN apt-get update \
   && chown -R clamav:clamav /var/lib/clamav /run/clamav
 
 COPY clamd.conf /etc/clamav/clamd.conf
-COPY package.json package-lock.json* ./
+COPY package.json ./
 RUN npm install --omit=dev
 
 COPY server.js ./server.js
