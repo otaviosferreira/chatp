@@ -42,10 +42,11 @@
 - [ ] Carregar histórico antigo sem duplicatas e com rolagem preservada.
 
 ## 5. Documentos e ClamAV
-- [ ] Enviar PDF, DOCX, XLSX, PPTX, TXT e CSV fictícios; após clean, baixar.
-- [ ] Formato não permitido e arquivo acima de 10 MB devem ser recusados.
-- [ ] Arquivo com extensão permitida e conteúdo inválido deve ser recusado onde há validação de assinatura.
-- [ ] Enviar TXT com assinatura EICAR; ClamAV deve marcar infected e bloquear download.
+- [ ] Enviar PDF fictício e imagens JPEG com extensões .jpg e .jpeg; após scan clean, baixar.
+- [ ] Tentar DOC/DOCX, XLS/XLSX, PPT/PPTX, TXT, CSV, PNG, GIF e outros formatos; todos devem ser recusados.
+- [ ] Arquivo acima de 10 MB deve ser recusado.
+- [ ] Renomear conteúdo inválido para .pdf/.jpg/.jpeg; a assinatura incompatível deve ser recusada pelo fluxo.
+- [ ] Enviar um PDF ou JPEG de teste contendo a assinatura EICAR; ClamAV deve marcar infected e bloquear download.
 - [ ] Simular scanner indisponível ou assinatura antiga; anexo fica error/pending e download segue bloqueado.
 - [ ] Conta C sem participação não baixa objeto nem lista bucket.
 - [ ] Conta desativada não inicia scan nem baixa arquivo.
