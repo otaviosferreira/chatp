@@ -52,9 +52,15 @@ export function ConversationInbox({ conversations, isAdmin, currentUserId, query
   }, [favoritesRaw]);
 
   useEffect(() => {
-    if (searchTerm.trim() === initialQuery.current) return;
+    initialQuery.current = query;
+    setSearchTerm(query);
+  }, [query]);
+
+  useEffect(() => {
+    const value = searchTerm.trim().slice(0, 120);
+    if (value === initialQuery.current) return;
     const timer = window.setTimeout(() => {
-      const value = searchTerm.trim().slice(0, 120);
+      initialQuery.current = value;
       const params = new URLSearchParams();
       if (value.length >= 2) params.set("q", value);
       router.replace(params.size ? `/app/conversas?${params.toString()}` : "/app/conversas", { scroll: false });
