@@ -5,7 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { clearInviteLink, clearRecoveryLink, generatePasswordRecoveryLink, inviteEmployee, updateEmployee } from "./actions";
 import { isMicrosoftGraphConfigured } from "@/lib/email/microsoft-graph";
 import { InviteLinkActions } from "./invite-link-actions";
-import { isMicrosoftGraphConfigured } from "@/lib/email/microsoft-graph";
+
 import { AdminNavigation } from "../admin-navigation";
 
 export const dynamic = "force-dynamic";
