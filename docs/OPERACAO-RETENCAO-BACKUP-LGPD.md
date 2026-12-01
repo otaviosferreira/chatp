@@ -17,13 +17,13 @@ Não há exclusão automática. Esta escolha evita apagar mensagens, anexos ou e
 | Documentos | Storage privado; download apenas após scan limpo; sem purga automática | Prazo, descarte seguro e retenção de cópias |
 | Auditoria | Eventos append-only | Prazo e acesso restrito |
 | Solicitações formais | Registros com trilha de auditoria | Prazo de atendimento e retenção de protocolos |
-| Backups | Script manual de dump criptografado | Frequência, RPO/RTO, retenção, custódia e destino externo |
+| Backups | Scripts manuais para PostgreSQL e objetos do Storage, criptografados com age | Frequência, RPO/RTO, retenção, custódia, destino externo e restore test |
 
 Até aprovação, manter a retenção atual e encaminhar pedidos de eliminação para TI/Jurídico; não apagar automaticamente.
 
 ## Backup do PostgreSQL
 
-O plano Free do Supabase não oferece backups automáticos agendados nem PITR. O script scripts/backup-supabase.sh produz dump lógico custom-format e criptografa com age antes de salvar.
+O plano Free do Supabase não oferece backups automáticos agendados nem PITR. Foram adicionados dois exportadores: scripts/backup-supabase.sh gera dump lógico custom-format PostgreSQL; scripts/backup-storage.mjs (npm run backup:storage) exporta recursivamente os objetos do bucket privado chat-attachments. Ambos criptografam com age e geram checksum SHA-256.
 
 Requisitos do operador: pg_dump 17+, age, SUPABASE_DB_URL TLS e BACKUP_AGE_RECIPIENT (chave pública). A chave privada deve ficar fora do repositório e da Vercel. Exemplo:
 
@@ -31,11 +31,18 @@ Requisitos do operador: pg_dump 17+, age, SUPABASE_DB_URL TLS e BACKUP_AGE_RECIP
     export BACKUP_AGE_RECIPIENT='<age1...>'
     ./scripts/backup-supabase.sh
 
-O resultado fica em .local-backups/ (ignorado pelo Git), com permissões restritas, checksum SHA-256 e arquivo .dump.age. Transferir a cópia criptografada para cofre/armazenamento externo aprovado; nunca comitar nem compartilhar credenciais.
+Os resultados ficam em .local-backups/ (ignorado pelo Git), com permissões restritas, checksum SHA-256: arquivo .dump.age para o banco e .tar.gz.age para Storage. O dump mantém ACLs (sem ownership fixo), e o tar preserva a hierarquia dos object paths. Transferir as cópias criptografadas para cofre externo aprovado; nunca comitar nem compartilhar credenciais.
 
-**Limite:** pg_dump inclui metadados Storage, mas não os objetos binários. Antes de o uso de anexos ser liberado, é preciso exportar e restaurar separadamente o bucket privado chat-attachments. Não declarar backup completo sem esse passo.
+**Limite:** pg_dump inclui metadados Storage, mas não os objetos binários. A exportação binária agora existe em script separado; a cópia completa só pode ser declarada após executar ambos os scripts no mesmo ciclo, preservar os dois checksums e realizar restore conjunto em ambiente isolado.
 
-Backup, restore e agendamento ainda não foram executados. Primeiro restore deve ocorrer em projeto Supabase isolado, nunca sobre chatapp-dev ou Production.
+Exemplo de exportação Storage em terminal seguro:
+
+    export SUPABASE_URL='https://<project-ref>.supabase.co'
+    export SUPABASE_SECRET_KEY='<chave secreta somente no terminal seguro>'
+    export BACKUP_AGE_RECIPIENT='<age1...>'
+    npm run backup:storage
+
+A chave privada age permanece com o custodiante do backup; não colocar SUPABASE_SECRET_KEY em Vercel, Git ou chat. Os scripts não foram executados. O restore deve ser manual e revisado: descriptografar os artefatos em diretório temporário seguro, restaurar o dump com pg_restore em banco Supabase isolado e carregar os objetos do tar no bucket privado correspondente. Nunca use `--clean`/sobrescrita em chatapp-dev ou Production. O primeiro restore deve ocorrer em projeto isolado, com validação de RLS, contagem de objetos, paths, downloads e checksum.
 
 Referência: https://supabase.com/docs/guides/platform/backups
 
