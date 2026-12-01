@@ -108,7 +108,7 @@ async function updateScanStatus(attachmentId, status, engine) {
 
 async function runAttachmentScan(attachmentId) {
   const { data: attachment, error: metadataError } = await supabase.from("attachments")
-    .select("id,bucket_id,object_path,original_name,size_bytes,scan_status,conversation_id,uploaded_by")
+    .select("id,bucket_id,object_path,original_name,extension,mime_type,size_bytes,scan_status,conversation_id,uploaded_by")
     .eq("id", attachmentId)
     .maybeSingle();
 
@@ -117,6 +117,14 @@ async function runAttachmentScan(attachmentId) {
       || !attachment.object_path.startsWith(`${attachment.conversation_id}/${attachment.uploaded_by}/`)) {
     await updateScanStatus(attachmentId, "error", "ClamAV (invalid-object-path)");
     throw new Error("ATTACHMENT_OBJECT_PATH_INVALID");
+  }
+
+  const extension = String(attachment.extension || "").toLowerCase();
+  const mimeType = String(attachment.mime_type || "").toLowerCase();
+  const isPdf = extension === "pdf" && mimeType === "application/pdf";
+  const isJpeg = (extension === "jpg" || extension === "jpeg") && mimeType === "image/jpeg";
+  if (!isPdf && !isJpeg) {
+    return { status: "error", error: "UNSUPPORTED_ATTACHMENT_TYPE" };
   }
 
   if (Number(attachment.size_bytes) < 1 || Number(attachment.size_bytes) > MAX_FILE_SIZE) {
@@ -145,6 +153,14 @@ async function runAttachmentScan(attachmentId) {
     if (bytes.length !== Number(attachment.size_bytes) || bytes.length > MAX_FILE_SIZE) {
       await updateScanStatus(attachmentId, "error", "ClamAV (file-size-mismatch)");
       throw new Error("FILE_SIZE_MISMATCH");
+    }
+
+    const signatureMatches = isPdf
+      ? bytes.subarray(0, 5).equals(Buffer.from("%PDF-"))
+      : bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff;
+    if (!signatureMatches) {
+      await updateScanStatus(attachmentId, "error", "ClamAV (file-signature-mismatch)");
+      return { status: "error", error: "FILE_SIGNATURE_MISMATCH" };
     }
 
     tempDirectory = await fs.mkdtemp(path.join(os.tmpdir(), "chatp-clamav-"));
