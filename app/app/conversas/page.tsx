@@ -141,7 +141,7 @@ export default async function ConversationsPage({ searchParams }: { searchParams
     ? await Promise.all([
         supabase.from("messages")
           .select("id,conversation_id,sender_id,body,created_at", { count: "exact" })
-          .ilike("body", `%${safeSearchTerm}%`)
+          .textSearch("body", safeSearchTerm, { config: "portuguese", type: "websearch" })
           .order("created_at", { ascending: false })
           .range((messagePage - 1) * PAGE_SIZE, messagePage * PAGE_SIZE - 1),
         supabase.from("profiles")
