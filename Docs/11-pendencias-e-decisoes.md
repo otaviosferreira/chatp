@@ -26,14 +26,17 @@ Este documento registra itens que podem afetar a implementação, a apresentaç�
 | P-018 | Equipe | Preencher número de equipe, nomes, RAs e distribuição real das funções na capa | PO | Pendente |
 | P-019 | Slides | Inserir screenshots reais, links das Issues e evidências individuais | Todos | Pendente |
 
-## 11.2 Divergência sobre os tipos de anexo
+## 11.2 Decisão sobre os tipos de anexo — 01/12/2026
 
-Há uma inconsistência entre documentos e implementação:
-- README e especificação da Etapa 1 mencionam PDF/JPEG.
-- A migration 20261201190000_chatp_document_attachments.sql, presente na branch de desenvolvimento, aceita PDF, DOC, DOCX, XLS, XLSX, PPT, PPTX, TXT e CSV, com limite de 10 MiB.
-- A allowlist mais recente não inclui JPEG.
+**Decisão registrada:** conforme orientação explícita do responsável pelo produto nesta execução, o ChatP aceita somente:
+- PDF: extensão `.pdf`, MIME `application/pdf`;
+- JPEG: extensões `.jpg` ou `.jpeg`, MIME `image/jpeg`.
 
-**Decisão necessária:** o Product Owner deve confirmar quais tipos pertencem ao escopo. Depois, alinhar README, especificação técnica, requisitos RF, regras RN, validação de interface, Storage, testes e slides. Não misturar as duas versões na apresentação.
+O limite permanece em 10 MiB (10.485.760 bytes). DOC/DOCX, XLS/XLSX, PPT/PPTX, TXT, CSV, PNG, GIF e demais formatos não são permitidos.
+
+A migration `20261201172707_chatp_restrict_attachments_to_pdf_jpeg.sql` foi aplicada no Supabase de desenvolvimento. Ela atualiza a allowlist do bucket privado, reforça a RPC de criação, adiciona trigger de validação no banco e limita download também para metadados legados fora da allowlist. A interface e o scanner ClamAV foram alinhados. Testes estruturais do bucket/RPC/policy/trigger passaram; testes manuais de upload/download com duas contas permanecem pendentes.
+
+Não há pendência de decisão de produto sobre o formato; permanecem pendentes os testes reais e a implantação operacional do scanner.
 
 ## 11.3 Scanner antimalware
 
