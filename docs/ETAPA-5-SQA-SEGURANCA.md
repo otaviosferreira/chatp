@@ -62,7 +62,7 @@
 
 ## Atualização de anexos — 01/12/2026
 
-- Supabase `chat-attachments` confirmado como privado (`public=false`), limite de 10.485.760 bytes e allowlist de 9 MIME types.
+- Na verificação inicial dos anexos, o bucket `chat-attachments` tinha allowlist ampla de 9 MIME types. Essa configuração foi substituída pela migration de restrição descrita acima; a allowlist efetiva atual é PDF/JPEG.
 - Três policies Storage confirmadas em `storage.objects`: INSERT/SELECT/DELETE somente para `authenticated`, com participação ativa; SELECT exige metadado em `public.attachments`.
 - RLS de `public.attachments` permanece habilitada. Publicação `supabase_realtime` inclui a tabela `attachments`.
 - RPC `create_message_with_attachment` verificada como `SECURITY INVOKER`; `authenticated` pode executar; `anon` e `PUBLIC` não podem.
@@ -71,6 +71,18 @@
 
 **Status:** função de anexar documentos habilitada no ambiente Preview; liberação segura para documentos corporativos sensíveis e produção ainda depende do scanner e dos testes ponta a ponta.
 
+
+## Atualização de formatos permitidos — 01/12/2026
+
+- A migration `20261201172707_chatp_restrict_attachments_to_pdf_jpeg.sql` foi aplicada no Supabase de desenvolvimento.
+- O bucket `chat-attachments` permanece privado, com limite de 10.485.760 bytes e allowlist efetiva exata: `application/pdf` e `image/jpeg`.
+- Novos metadados de anexos são protegidos por trigger; a RPC `create_message_with_attachment` aceita somente `.pdf` + `application/pdf` e `.jpg`/`.jpeg` + `image/jpeg`.
+- A policy de leitura também exige o formato aprovado, participação ativa e `scan_status = 'clean'`; anexos legados em outros formatos não são apagados, mas o download é bloqueado.
+- Interface e scanner conferem extensão/MIME e assinatura básica. Isso não equivale a antivírus; Render e variáveis Vercel do scanner continuam pendentes.
+- Consulta de verificação confirmou bucket privado, dois MIME types, trigger ativo e policy de leitura restrita. Os testes `etapa_4_attachments_checks.sql` e `etapa_6_checklist_security_structure.sql` passaram.
+- **Pendentes:** testar PDF/JPEG válidos, extensões/MIME/assinaturas adulterados, formatos não permitidos, limite acima de 10 MB, EICAR no ClamAV implantado, upload/download com duas contas e bloqueio de terceiro usuário.
+
+**Decisão de produto:** por orientação explícita do responsável, a allowlist atual é PDF/JPEG. Os documentos e roteiro SQA foram alinhados.
 
 ## Atualização checklist geral — 01/12/2026
 
