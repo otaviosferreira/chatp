@@ -1,13 +1,11 @@
-"use strict";
-
-const http = require("node:http");
-const crypto = require("node:crypto");
-const fs = require("node:fs/promises");
-const os = require("node:os");
-const path = require("node:path");
-const { execFile } = require("node:child_process");
-const { promisify } = require("node:util");
-const { createClient } = require("@supabase/supabase-js");
+import http from "node:http";
+import crypto from "node:crypto";
+import fs from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
+import { execFile } from "node:child_process";
+import { promisify } from "node:util";
+import { createClient } from "@supabase/supabase-js";
 
 const execFileAsync = promisify(execFile);
 const PORT = Number(process.env.PORT || 10000);
