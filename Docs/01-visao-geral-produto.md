@@ -48,12 +48,12 @@ O modelo atual utiliza os papéis employee e it_admin. Não se deve afirmar que 
 - Filtros e paginação da auditoria.
 - Registro de solicitações formais e eventos de governança.
 
-**Atenção:** o conteúdo e os tipos de anexo foram ampliados na migration de 01/12/2026. O README e documentos antigos ainda mencionam apenas PDF/JPEG. A divergência deve ser resolvida antes de congelar os slides e a especificação final.
+**Atenção:** o conteúdo e os tipos de anexo foram ampliados na migration de 01/12/2026. O README e documentos antigos ainda mencionam apenas PDF/JPEG. A divergência deve ser resolvida antes de congelar os slides e a especificação final. O repositório também contém o serviço ClamAV em `scanner/server.js` e um blueprint para Render em `render.yaml`; a implantação, o health check e a conexão com a aplicação ainda precisam de evidência operacional.
 
 ## 1.6 Fora do escopo ou ainda não liberado
 
 - Uso em produção sem aceite final e sem autorização explícita.
-- Upload de documentos corporativos sensíveis enquanto o scanner antimalware real não estiver configurado e validado.
+- Upload de documentos corporativos sensíveis enquanto o serviço ClamAV não estiver implantado, saudável, conectado à aplicação e validado ponta a ponta.
 - Declaração de que convites e recuperação de senha por e-mail estão plenamente validados sem comprovação de entrega pelo serviço de e-mail.
 - Declaração de que Realtime está aprovado em cenário real antes do teste com duas sessões de navegador independentes.
 - Declaração de acessibilidade, responsividade ou desempenho aprovados antes da execução dos testes correspondentes.
@@ -78,7 +78,7 @@ O modelo atual utiliza os papéis employee e it_admin. Não se deve afirmar que 
 | Conversas e grupos | Implementados na branch; testes SQL passaram; WebSocket em dois navegadores pendente |
 | Mensagens e recibos | Implementados na branch; validação visual e reconexão pendentes |
 | Busca e histórico | Implementados na branch; debounce/paginação da busca e volume de não lidas têm limitações |
-| Anexos | Bucket privado e fluxo implementados na branch; scanner antimalware e teste ponta a ponta pendentes |
+| Anexos | Bucket privado e fluxo implementados; código/blueprint ClamAV presentes, mas deploy, health check, integração e testes ponta a ponta pendentes |
 | Segurança | Regressões SQL/estruturais registradas como aprovadas; revisão independente pendente |
 | Release | PRs em rascunho; produção não autorizada |
 
