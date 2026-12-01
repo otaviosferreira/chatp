@@ -120,3 +120,28 @@ Os controles estruturais do banco e a configuração visual de signup foram veri
 - Testes de navegador pendentes: convite fictício e callback em dispositivo externo; recuperação com entrega real de e-mail; edição de funcionário; mudança de papel; ativação/desativação e efeito em sessão já aberta; filtros combinados, paginação, timezone; acesso negado para não-admin; imutabilidade da auditoria.
 - Não existe uma fonte independente de logs de runtime nesta tela; a rota de auditoria consulta apenas os eventos persistidos em `audit_logs`. Logs operacionais da Vercel devem ser consultados no painel Vercel.
 - PR #72 continua Draft e não foi mesclada. Nenhuma alteração foi publicada em Production.
+
+
+## Correção da recuperação self-service — 01/12/2026
+
+O fluxo atualizado abre diretamente `/auth/definir-senha?mode=recovery`. O token de recuperação é enviado como `token_hash` e só é validado quando o usuário envia o formulário de nova senha. A página GET não consome o token, evitando que verificadores automáticos de links do Microsoft 365 o utilizem antes do usuário. A validação do token e a atualização da senha acontecem no servidor; a recuperação comum não depende de `SUPABASE_SECRET_KEY`.
+
+### Configuração obrigatória do template no Supabase
+
+No projeto `chatapp-dev`, abrir **Authentication → Emails → Templates → Reset Password** e trocar o link padrão `{{ .ConfirmationURL }}` por um link que envie o token hash à aplicação:
+
+```html
+<h2>Redefinir senha do ChatP</h2>
+<p>Recebemos uma solicitação para redefinir sua senha. Se foi você, clique abaixo para escolher uma nova senha.</p>
+<p><a href="{{ .RedirectTo }}&token_hash={{ .TokenHash }}&type=recovery">Definir nova senha</a></p>
+<p>Se você não solicitou a alteração, ignore esta mensagem.</p>
+```
+
+Manter o destino configurado por `resetPasswordForEmail`; a URL de retorno deve estar autorizada em **Authentication → URL Configuration → Redirect URLs** para os ambientes utilizados, incluindo o caminho `/auth/definir-senha` no Preview e em Production. Não reutilizar links antigos: após salvar o template, solicitar um novo e-mail de recuperação.
+
+### Validação pendente
+
+- Confirmar/salvar o template Reset Password no painel do Supabase (configuração externa ao Git).
+- Solicitar novo e-mail e testar o link em outro navegador/dispositivo, digitando a nova senha e confirmando o login posterior.
+- Testar link expirado/reutilizado e senha não correspondente.
+- Confirmar build e Preview do commit candidato; não há merge nem publicação em Production nesta alteração.
