@@ -100,7 +100,7 @@ O produto somente poderá ser considerado pronto quando as Pull Requests forem r
 
 ## 1.11 Identidade visual e temas
 
-- **Marca exibida:** Kalunga, com wordmark inclinado em referência à imagem fornecida pelo responsável pelo produto.
+- **Marca exibida:** Kalunga, utilizando o arquivo original `public/kalunga-logo.webp` enviado pelo responsável pelo produto.
 - **Paleta:** preto, branco e tons neutros; cabeçalhos mantêm a assinatura preta, enquanto superfícies e textos acompanham o tema selecionado.
 - **Modo escuro:** tema inicial da aplicação.
 - **Modo claro:** disponível pelo controle global de tema.
