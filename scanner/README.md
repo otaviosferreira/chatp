@@ -1,6 +1,8 @@
 # Serviço antimalware do ChatP
 
-Este serviço auxiliar executa verificação real de documentos com ClamAV. A aplicação continua hospedada na Vercel e usa Supabase Auth/Storage/Postgres; o scanner é o único componente separado.
+Este serviço auxiliar executa verificação antimalware de arquivos PDF e JPEG com ClamAV. A aplicação continua hospedada na Vercel e usa Supabase Auth/Storage/Postgres; o scanner é o único componente separado.
+
+**Formatos aceitos:** PDF (`.pdf`) e JPEG (`.jpg` ou `.jpeg`), sempre até 10 MB. Outros tipos de arquivo são recusados pelo seletor, pelo Storage, pela RPC e pelo scanner. O scanner também confere a assinatura binária básica antes de liberar o resultado como limpo.
 
 ## Implantação no Render
 
@@ -24,8 +26,8 @@ O filtro atual das variáveis Preview da Vercel mostrou que essas duas variávei
 ## Controles implementados
 
 - Serviço aceita somente `POST /scan` autenticado por Bearer token; não recebe uploads arbitrários.
-- UUID e metadados são consultados no projeto Supabase de desenvolvimento; apenas o bucket `chat-attachments` e caminhos por conversa/remetente são aceitos.
-- Arquivo é baixado de Storage privado por chave server-only; tamanho confere com o metadado (máximo 10 MB).
+- UUID e metadados são consultados no projeto Supabase de desenvolvimento; apenas o bucket `chat-attachments`, pares extensão/MIME de PDF e JPEG e caminhos por conversa/remetente são aceitos.
+- Arquivo é baixado de Storage privado por chave server-only; tamanho confere com o metadado (máximo 10 MB) e a assinatura binária precisa ser compatível com PDF ou JPEG.
 - Arquivo temporário usa permissões `0600`, nome higienizado e é removido ao fim da operação.
 - ClamAV roda como usuário sem privilégios; o socket local é acessível apenas ao grupo do daemon.
 - Atualização inicial de assinaturas é obrigatória; refresh ocorre a cada 6 horas e o serviço recusa health/scan se o banco diário estiver ausente ou se a última consulta `freshclam` concluída com sucesso tiver mais de 48 horas. A checagem não depende do mtime do banco quando nenhuma assinatura nova foi publicada.
