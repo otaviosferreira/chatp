@@ -93,15 +93,15 @@ Este documento descreve os principais fluxos funcionais do ChatApp Calunga. Os f
 ## UC-007 — Enviar e baixar documento
 
 **Ator:** participante ativo.  
-**Pré-condições:** conversa disponível; documento dentro do limite e allowlist vigente.  
+**Pré-condições:** conversa disponível; arquivo PDF (`.pdf`) ou JPEG (`.jpg`/`.jpeg`), MIME e assinatura compatíveis, dentro do limite de 10 MiB.  
 **Fluxo principal:**
-1. Usuário seleciona o documento.
-2. Interface valida extensão/MIME e dados básicos.
-3. Storage aplica limite, allowlist e políticas de participação.
+1. Usuário seleciona um arquivo PDF ou JPEG.
+2. Interface valida extensão, MIME, limite e assinatura básica.
+3. Storage aplica allowlist PDF/JPEG, limite de 10 MiB e políticas de participação.
 4. RPC registra mensagem e metadados do documento.
 5. Participantes autorizados podem realizar download autenticado.
 
-**Exceções:** arquivo não permitido; tamanho excedido; usuário não participante; falha de Storage; scanner indisponível.  
+**Exceções:** formato diferente de PDF/JPEG; extensão/MIME/assinatura incompatível; tamanho excedido; usuário não participante; falha de Storage; scanner indisponível.  
 **Pós-condição:** documento armazenado e restrito à conversa; não é considerado seguro sem varredura antimalware real.
 
 ## UC-008 — Receber notificação
