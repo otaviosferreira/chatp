@@ -30,10 +30,11 @@ function validEmail(email: string) {
 
 function getPublicSiteUrl() {
   const productionHost = process.env.VERCEL_PROJECT_PRODUCTION_URL?.trim();
+  const branchHost = process.env.VERCEL_BRANCH_URL?.trim();
   const deploymentHost = process.env.VERCEL_URL?.trim();
   const host = process.env.VERCEL_ENV === "production"
     ? productionHost || deploymentHost
-    : deploymentHost;
+    : branchHost || deploymentHost;
   if (host) {
     try {
       const parsed = new URL(host.includes("://") ? host : `https://${host}`);
