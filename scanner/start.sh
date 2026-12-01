@@ -17,10 +17,6 @@ fi
 clamd --foreground --config-file=/etc/clamav/clamd.conf &
 CLAMD_PID=$!
 
-cleanup() {
-  kill "$CLAMD_PID" 2>/dev/null || true
-}
-trap cleanup EXIT INT TERM
 
 attempt=0
 until clamdscan --config-file=/etc/clamav/clamd.conf --ping 1 >/dev/null 2>&1; do
@@ -44,14 +40,18 @@ done
 ) &
 FRESHCLAM_PID=$!
 
+runuser -u node --preserve-environment -- node /srv/chatp-scanner/server.js &
+NODE_PID=$!
+
 terminate() {
+  trap - EXIT INT TERM
+  kill "$NODE_PID" 2>/dev/null || true
   kill "$FRESHCLAM_PID" 2>/dev/null || true
   kill "$CLAMD_PID" 2>/dev/null || true
+  wait "$NODE_PID" 2>/dev/null || true
   wait "$FRESHCLAM_PID" 2>/dev/null || true
   wait "$CLAMD_PID" 2>/dev/null || true
 }
 trap terminate EXIT INT TERM
 
-runuser -u node --preserve-environment -- node /srv/chatp-scanner/server.js &
-NODE_PID=$!
 wait "$NODE_PID"
