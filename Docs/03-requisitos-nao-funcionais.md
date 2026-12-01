@@ -34,7 +34,7 @@ Os requisitos não funcionais descrevem atributos de qualidade e restrições t�
 
 - **RNF-007 — Segurança de arquivos:** um arquivo não pode ser apresentado como verificado sem resultado de scanner real.  
   **Verificação:** sem ANTIVIRUS_SCAN_URL/ANTIVIRUS_SCAN_TOKEN, endpoint deve manter o status pendente e responder que o scanner não está configurado.  
-  **Estado:** endpoint preparado; serviço externo pendente. O teste de assinatura básica no cliente não equivale a antivírus.
+  **Estado:** serviço ClamAV e endpoint existem no código da branch, com configuração declarada em render.yaml. A implantação/saúde no Render e a conexão com Vercel via ANTIVIRUS_SCAN_URL e ANTIVIRUS_SCAN_TOKEN precisam ser verificadas. O teste de assinatura básica no cliente não equivale a antivírus.
 
 ## 3.4 Compatibilidade e experiência
 
