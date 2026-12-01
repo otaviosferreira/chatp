@@ -878,3 +878,11 @@ body { transition: background-color .18s ease, color .18s ease; }
 @media (prefers-reduced-motion: reduce) {
   body { transition: none; }
 }
+
+/* Menu de opções consistente com o tema ativo */
+.wa-menu-popover {
+  border-color: var(--line);
+  background: var(--panel);
+}
+.wa-menu-popover a { color: var(--ink); }
+.wa-menu-popover a:hover { background: var(--hover); }
