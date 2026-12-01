@@ -2,16 +2,18 @@ services:
   - type: web
     name: chatp-antivirus
     runtime: docker
-    plan: starter
+    plan: 1c-2g
+    region: ohio
     dockerfilePath: ./scanner/Dockerfile
-    dockerContext: .
+    dockerContext: ./scanner
     healthCheckPath: /health
-    autoDeploy: true
+    autoDeployTrigger: checksPass
+    maxShutdownDelaySeconds: 120
     envVars:
       - key: PORT
         value: "10000"
       - key: SUPABASE_URL
-        sync: false
+        value: "https://xspfkbqfjgklqplkevfx.supabase.co"
       - key: SUPABASE_SECRET_KEY
         sync: false
       - key: SCANNER_API_TOKEN
