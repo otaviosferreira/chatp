@@ -2,13 +2,14 @@
 
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { isValidEmail, normalizeEmail } from "@/lib/auth/validation";
 
 export type LoginState = { error?: string };
 
 export async function signIn(_previous: LoginState, formData: FormData): Promise<LoginState> {
-  const email = String(formData.get("email") ?? "").trim().toLowerCase();
+  const email = normalizeEmail(formData.get("email"));
   const password = String(formData.get("password") ?? "");
-  if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || password.length < 1) {
+  if (!isValidEmail(email) || password.length < 1) {
     return { error: "Informe um e-mail válido e sua senha." };
   }
 
