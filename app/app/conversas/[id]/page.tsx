@@ -4,6 +4,7 @@ import { addGroupMember, deleteGroupConversation, leaveConversation, removeGroup
 import { GroupActions } from "./group-actions";
 import Link from "next/link";
 import { ChatThread } from "./chat-thread";
+import { MESSAGE_PAGE_SIZE, takePage } from "@/lib/chat/history";
 
 export const dynamic = "force-dynamic";
 
@@ -63,8 +64,8 @@ export default async function ConversationDetailPage({
     .eq("conversation_id", id)
     .order("created_at", { ascending: false })
     .order("id", { ascending: false })
-    .limit(50);
-  const orderedMessages = (messageRows ?? []).reverse();
+    .limit(MESSAGE_PAGE_SIZE + 1);
+  const { rows: orderedMessages, hasMore: hasMoreInitialMessages } = takePage(messageRows);
   const senderIds = [...new Set(orderedMessages.map((message) => message.sender_id))];
   const { data: senders } = senderIds.length
     ? await supabase.from("profiles").select("id,full_name").in("id", senderIds)
@@ -127,7 +128,7 @@ export default async function ConversationDetailPage({
             initialMessages={initialMessages}
             initialReceipts={initialReceipts ?? []}
             initialAttachments={initialAttachments ?? []}
-            hasMoreInitialMessages={(messageRows ?? []).length === 50}
+            hasMoreInitialMessages={hasMoreInitialMessages}
             sendMessage={sendMessage}
           />
           <aside className="admin-card chat-members-card">

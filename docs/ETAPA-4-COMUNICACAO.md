@@ -69,6 +69,7 @@ O script `etapa_4_chat_checks.sql` foi executado no Supabase de desenvolvimento:
 - A branch foi reconciliada com a versão mais recente da Etapa 3 por commit de merge; login, primeiro acesso e recuperação self-service foram preservados.
 - Login e home consultam `app_metadata` retornada pelo `auth.getUser()` e não exigem a chave Admin para o acesso comum ao Preview.
 - O histórico agora oferece botão para carregar 50 mensagens anteriores com cursor composto por data e UUID; a posição de rolagem é preservada.
+- Issue #28: recibos das mensagens antigas passaram a ser carregados, a detecção de próxima página usa consulta `limite + 1`, o cursor é enviado entre aspas e a rolagem é compensada também no Safari. Detalhes em [ISSUE-28-PAGINACAO-HISTORICO.md](ISSUE-28-PAGINACAO-HISTORICO.md).
 - A pesquisa foi ampliada para funcionários, grupos e mensagens, respeitando RLS, e destaca as ocorrências do termo.
 - Notificações do sistema exibem texto genérico e não expõem o conteúdo privado da mensagem.
 
