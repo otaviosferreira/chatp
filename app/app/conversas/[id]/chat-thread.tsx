@@ -1,7 +1,8 @@
 "use client";
 
-import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
+import { FormEvent, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
+import { MESSAGE_PAGE_SIZE, olderThanFilter, prependUnique, takePage } from "@/lib/chat/history";
 
 type Message = {
   id: string;
@@ -124,7 +125,10 @@ export function ChatThread({
   const [downloadError, setDownloadError] = useState("");
   const listEnd = useRef<HTMLDivElement>(null);
   const fileInput = useRef<HTMLInputElement>(null);
-  const preserveScrollAfterPrepend = useRef(false);
+  const messageList = useRef<HTMLDivElement>(null);
+  // Altura da lista antes de inserir mensagens antigas no topo; usada para
+  // manter a mensagem que o usuário estava vendo no mesmo lugar da tela.
+  const scrollHeightBeforePrepend = useRef<number | null>(null);
   const [historyError, setHistoryError] = useState("");
 
   useEffect(() => {
@@ -196,9 +200,12 @@ export function ChatThread({
     };
   }, [conversationId, currentUserId, supabase]);
 
-  useEffect(() => {
-    if (preserveScrollAfterPrepend.current) {
-      preserveScrollAfterPrepend.current = false;
+  useLayoutEffect(() => {
+    const list = messageList.current;
+    const previousHeight = scrollHeightBeforePrepend.current;
+    if (list && previousHeight !== null) {
+      scrollHeightBeforePrepend.current = null;
+      list.scrollTop += list.scrollHeight - previousHeight;
       return;
     }
     listEnd.current?.scrollIntoView({ behavior: "smooth", block: "end" });
@@ -213,26 +220,37 @@ export function ChatThread({
         .from("messages")
         .select("id,conversation_id,sender_id,body,created_at")
         .eq("conversation_id", conversationId)
-        .or(`created_at.lt.${oldest.created_at},and(created_at.eq.${oldest.created_at},id.lt.${oldest.id})`)
+        .or(olderThanFilter(oldest))
         .order("created_at", { ascending: false })
         .order("id", { ascending: false })
-        .limit(50);
+        .limit(MESSAGE_PAGE_SIZE + 1);
       if (error) throw error;
 
-      const olderRows = rows ?? [];
+      const { rows: olderRows, hasMore: moreAvailable } = takePage(rows);
       setHistoryError("");
       const senderIds = [...new Set(olderRows.map((row) => row.sender_id))];
       const { data: senders } = senderIds.length
         ? await supabase.from("profiles").select("id,full_name").in("id", senderIds)
         : { data: [] };
       const names = new Map((senders ?? []).map((sender) => [sender.id, sender.full_name]));
-      const olderMessages: Message[] = olderRows.reverse().map((row) => ({
+      const olderMessages: Message[] = olderRows.map((row) => ({
         ...row,
         sender_name: names.get(row.sender_id) || "Funcionário",
       }));
 
       const olderIds = olderMessages.map((message) => message.id);
       if (olderIds.length) {
+        const { data: olderReceipts, error: receiptsError } = await supabase.from("message_receipts")
+          .select("message_id,user_id,delivered_at,read_at")
+          .in("message_id", olderIds);
+        if (receiptsError) throw receiptsError;
+        if (olderReceipts?.length) {
+          setReceipts((current) => {
+            const key = (item: Receipt) => `${item.message_id}:${item.user_id}`;
+            const existing = new Set(current.map(key));
+            return [...current, ...olderReceipts.filter((item) => !existing.has(key(item)))];
+          });
+        }
         const { data: olderAttachments } = await supabase.from("attachments")
           .select("id,message_id,conversation_id,bucket_id,object_path,original_name,extension,mime_type,size_bytes,uploaded_by,scan_status,scanned_at,scan_engine,created_at")
           .in("message_id", olderIds);
@@ -244,12 +262,11 @@ export function ChatThread({
         }
       }
 
-      preserveScrollAfterPrepend.current = true;
-      setMessages((current) => {
-        const existing = new Set(current.map((message) => message.id));
-        return [...olderMessages.filter((message) => !existing.has(message.id)), ...current];
-      });
-      setHasMore(olderRows.length === 50);
+      if (olderMessages.length) {
+        scrollHeightBeforePrepend.current = messageList.current?.scrollHeight ?? null;
+        setMessages((current) => prependUnique(current, olderMessages));
+      }
+      setHasMore(moreAvailable);
     } catch {
       setHistoryError("Não foi possível carregar mensagens anteriores. Tente novamente.");
     } finally {
@@ -416,7 +433,7 @@ export function ChatThread({
         <button className="secondary-action" type="button" onClick={enableNotifications}>Ativar notificações</button>
       </div>
 
-      <div className="message-list" aria-live="polite" aria-relevant="additions">
+      <div className="message-list" ref={messageList} aria-live="polite" aria-relevant="additions">
         {historyError && <p className="notice" role="alert">{historyError}</p>}
         {downloadError && <p className="notice" role="alert">{downloadError}</p>}
         {hasMore && (
