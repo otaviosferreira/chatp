@@ -2,30 +2,15 @@
 
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { MAX_EMAIL_LENGTH, isValidEmail, normalizeEmail, resolveSiteUrl } from "@/lib/auth/validation";
 
 export async function requestPasswordRecovery(formData: FormData) {
-  const email = String(formData.get("email") ?? "").trim().toLowerCase();
-  if (!email || email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+  const email = normalizeEmail(formData.get("email"));
+  if (email.length > MAX_EMAIL_LENGTH || !isValidEmail(email)) {
     redirect("/login/recuperar-senha?error=email");
   }
 
-  // Prefer Vercel's stable branch URL for Preview so Auth allow-list entries
-  // do not have to be changed after every deployment.
-  const deploymentHost = process.env.VERCEL_URL?.trim();
-  const branchHost = process.env.VERCEL_BRANCH_URL?.trim();
-  const productionHost = process.env.VERCEL_PROJECT_PRODUCTION_URL?.trim();
-  const configuredSite = process.env.NEXT_PUBLIC_SITE_URL?.trim();
-  const host = process.env.VERCEL_ENV === "production"
-    ? productionHost || deploymentHost
-    : branchHost || deploymentHost;
-
-  const siteUrl = host
-    ? "https://" + host.replace(/^https?:\/\//i, "")
-    : configuredSite && /^https:\/\//i.test(configuredSite)
-      ? configuredSite.replace(/\/$/, "")
-      : process.env.NODE_ENV === "development"
-        ? "http://localhost:3000"
-        : null;
+  const siteUrl = resolveSiteUrl(process.env);
 
   if (!siteUrl) redirect("/login/recuperar-senha?error=config");
 
